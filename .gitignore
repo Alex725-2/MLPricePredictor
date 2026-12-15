@@ -1,0 +1,75 @@
+# Python и локальные кэши
+.venv/
+.pip-cache/
+.tmp/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Данные и результаты обучения
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+/models/*
+!/models/.gitkeep
+catboost_info/
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.cbm
+*.pkl
+*.pickle
+*.joblib
+*.onnx
+
+# .NET и редакторы
+bin/
+obj/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+TestResults/
+
+# React и TypeScript
+node_modules/
+.vite/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Временные файлы и журналы
+*.tmp
+*.temp
+*.bak
+*.log
+*.swp
+*~
+Thumbs.db
+.DS_Store
+
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+secrets.json
+secrets/
+credentials.json
+appsettings.Local.json
+appsettings.*.local.json
+.npmrc
