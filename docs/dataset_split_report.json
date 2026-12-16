@@ -1,0 +1,614 @@
+{
+  "random_state": 42,
+  "total_rows": 254375,
+  "vin": {
+    "usable": 157785,
+    "unique_usable": 80656,
+    "missing": 96392,
+    "invalid": 198,
+    "wrong_length": 185,
+    "invalid_characters_at_length_17": 11,
+    "placeholders": 2
+  },
+  "groups": {
+    "count": 151972,
+    "max": 167,
+    "mean": 1.673828073592504,
+    "median": 1.0,
+    "p99": 9.0,
+    "size_histogram": {
+      "1": 112396,
+      "2": 20637,
+      "3": 7258,
+      "4": 4286,
+      "5": 2537,
+      "6": 1532,
+      "7": 785,
+      "8": 651,
+      "9": 374,
+      "10": 303,
+      "11": 148,
+      "12": 189,
+      "13": 155,
+      "14": 126,
+      "15": 128,
+      "16": 82,
+      "17": 59,
+      "18": 48,
+      "19": 36,
+      "20": 31,
+      "21": 15,
+      "22": 12,
+      "23": 25,
+      "24": 36,
+      "25": 6,
+      "26": 4,
+      "27": 8,
+      "28": 3,
+      "29": 1,
+      "30": 6,
+      "31": 4,
+      "32": 5,
+      "33": 4,
+      "35": 5,
+      "36": 8,
+      "39": 3,
+      "40": 6,
+      "41": 1,
+      "42": 1,
+      "43": 4,
+      "44": 10,
+      "45": 3,
+      "50": 8,
+      "51": 1,
+      "55": 1,
+      "57": 1,
+      "59": 1,
+      "64": 1,
+      "70": 1,
+      "74": 1,
+      "75": 1,
+      "81": 1,
+      "85": 1,
+      "92": 1,
+      "100": 1,
+      "105": 2,
+      "112": 1,
+      "117": 1,
+      "119": 2,
+      "120": 6,
+      "121": 3,
+      "126": 1,
+      "130": 1,
+      "131": 1,
+      "150": 1,
+      "159": 1,
+      "167": 1
+    }
+  },
+  "intersections": {
+    "train_validation": {
+      "id": 0,
+      "usable_vin": 0,
+      "vehicle_key": 0,
+      "group": 0
+    },
+    "train_test": {
+      "id": 0,
+      "usable_vin": 0,
+      "vehicle_key": 0,
+      "group": 0
+    },
+    "validation_test": {
+      "id": 0,
+      "usable_vin": 0,
+      "vehicle_key": 0,
+      "group": 0
+    }
+  },
+  "splits": {
+    "train": {
+      "rows": 177977,
+      "percent": 69.9664,
+      "groups": {
+        "count": 106380,
+        "max": 167,
+        "mean": 1.673030644858056,
+        "median": 1.0,
+        "p99": 9.0,
+        "size_histogram": {
+          "1": 78631,
+          "2": 14573,
+          "3": 5068,
+          "4": 2994,
+          "5": 1718,
+          "6": 1082,
+          "7": 566,
+          "8": 467,
+          "9": 240,
+          "10": 221,
+          "11": 93,
+          "12": 121,
+          "13": 108,
+          "14": 86,
+          "15": 92,
+          "16": 53,
+          "17": 36,
+          "18": 34,
+          "19": 25,
+          "20": 20,
+          "21": 8,
+          "22": 8,
+          "23": 17,
+          "24": 28,
+          "25": 6,
+          "26": 4,
+          "27": 6,
+          "28": 2,
+          "30": 3,
+          "31": 2,
+          "32": 4,
+          "33": 3,
+          "35": 3,
+          "36": 5,
+          "39": 2,
+          "40": 6,
+          "41": 1,
+          "42": 1,
+          "43": 2,
+          "44": 9,
+          "45": 1,
+          "50": 4,
+          "51": 1,
+          "55": 1,
+          "57": 1,
+          "59": 1,
+          "64": 1,
+          "70": 1,
+          "74": 1,
+          "81": 1,
+          "85": 1,
+          "92": 1,
+          "100": 1,
+          "105": 1,
+          "117": 1,
+          "119": 2,
+          "120": 5,
+          "121": 3,
+          "130": 1,
+          "131": 1,
+          "150": 1,
+          "167": 1
+        }
+      },
+      "vin": {
+        "usable": 110365,
+        "unique_usable": 56443,
+        "missing": 67476,
+        "invalid": 136,
+        "wrong_length": 130,
+        "invalid_characters_at_length_17": 5,
+        "placeholders": 1
+      },
+      "numeric": {
+        "price": {
+          "count": 177977.0,
+          "mean": 17189.214274878213,
+          "std": 14932.785426611397,
+          "min": 1000.0,
+          "25%": 6995.0,
+          "50%": 12990.0,
+          "75%": 22000.0,
+          "max": 100000.0
+        },
+        "year": {
+          "count": 177977.0,
+          "mean": 2014.4355057114121,
+          "std": 6.834906743860157,
+          "min": 1990.0,
+          "25%": 2011.0,
+          "50%": 2015.0,
+          "75%": 2019.0,
+          "max": 2027.0
+        },
+        "odometer": {
+          "count": 177977.0,
+          "mean": 113520.67494114408,
+          "std": 59598.94705289461,
+          "min": 1.0,
+          "25%": 72870.0,
+          "50%": 111000.0,
+          "75%": 149084.0,
+          "max": 500000.0
+        }
+      },
+      "categorical": {
+        "manufacturer": {
+          "unique": 40,
+          "unknown": 0,
+          "most_frequent_count": 31450,
+          "unseen_in_train": 0
+        },
+        "model": {
+          "unique": 16345,
+          "unknown": 0,
+          "most_frequent_count": 2788,
+          "unseen_in_train": 0
+        },
+        "condition": {
+          "unique": 7,
+          "unknown": 82461,
+          "most_frequent_count": 82461,
+          "unseen_in_train": 0
+        },
+        "cylinders": {
+          "unique": 9,
+          "unknown": 45430,
+          "most_frequent_count": 49753,
+          "unseen_in_train": 0
+        },
+        "fuel": {
+          "unique": 6,
+          "unknown": 679,
+          "most_frequent_count": 152133,
+          "unseen_in_train": 0
+        },
+        "transmission": {
+          "unique": 4,
+          "unknown": 651,
+          "most_frequent_count": 165312,
+          "unseen_in_train": 0
+        },
+        "drive": {
+          "unique": 4,
+          "unknown": 38060,
+          "most_frequent_count": 73631,
+          "unseen_in_train": 0
+        },
+        "type": {
+          "unique": 14,
+          "unknown": 6811,
+          "most_frequent_count": 57134,
+          "unseen_in_train": 0
+        },
+        "paint_color": {
+          "unique": 13,
+          "unknown": 42045,
+          "most_frequent_count": 42045,
+          "unseen_in_train": 0
+        },
+        "title_status": {
+          "unique": 7,
+          "unknown": 3958,
+          "most_frequent_count": 164630,
+          "unseen_in_train": 0
+        },
+        "state": {
+          "unique": 51,
+          "unknown": 0,
+          "most_frequent_count": 35080,
+          "unseen_in_train": 0
+        }
+      }
+    },
+    "validation": {
+      "rows": 38033,
+      "percent": 14.9515,
+      "groups": {
+        "count": 22796,
+        "max": 105,
+        "mean": 1.6684067380242147,
+        "median": 1.0,
+        "p99": 10.0,
+        "size_histogram": {
+          "1": 16797,
+          "2": 3093,
+          "3": 1105,
+          "4": 683,
+          "5": 401,
+          "6": 217,
+          "7": 103,
+          "8": 94,
+          "9": 70,
+          "10": 35,
+          "11": 30,
+          "12": 33,
+          "13": 27,
+          "14": 22,
+          "15": 13,
+          "16": 11,
+          "17": 18,
+          "18": 6,
+          "19": 6,
+          "20": 6,
+          "21": 2,
+          "22": 1,
+          "23": 5,
+          "24": 6,
+          "30": 1,
+          "31": 1,
+          "32": 1,
+          "33": 1,
+          "35": 2,
+          "36": 2,
+          "43": 1,
+          "50": 2,
+          "105": 1
+        }
+      },
+      "vin": {
+        "usable": 23565,
+        "unique_usable": 12092,
+        "missing": 14435,
+        "invalid": 33,
+        "wrong_length": 28,
+        "invalid_characters_at_length_17": 4,
+        "placeholders": 1
+      },
+      "numeric": {
+        "price": {
+          "count": 38033.0,
+          "mean": 17070.473089159415,
+          "std": 14866.749619551656,
+          "min": 1000.0,
+          "25%": 6995.0,
+          "50%": 12995.0,
+          "75%": 21985.0,
+          "max": 100000.0
+        },
+        "year": {
+          "count": 38033.0,
+          "mean": 2014.53500907107,
+          "std": 6.7763563940919225,
+          "min": 1990.0,
+          "25%": 2011.0,
+          "50%": 2015.0,
+          "75%": 2019.0,
+          "max": 2027.0
+        },
+        "odometer": {
+          "count": 38033.0,
+          "mean": 113172.27139589304,
+          "std": 59446.9361155122,
+          "min": 1.0,
+          "25%": 73000.0,
+          "50%": 110918.0,
+          "75%": 149889.0,
+          "max": 483000.0
+        }
+      },
+      "categorical": {
+        "manufacturer": {
+          "unique": 39,
+          "unknown": 0,
+          "most_frequent_count": 6803,
+          "unseen_in_train": 0
+        },
+        "model": {
+          "unique": 6014,
+          "unknown": 0,
+          "most_frequent_count": 607,
+          "unseen_in_train": 2266
+        },
+        "condition": {
+          "unique": 7,
+          "unknown": 17465,
+          "most_frequent_count": 17465,
+          "unseen_in_train": 0
+        },
+        "cylinders": {
+          "unique": 9,
+          "unknown": 9588,
+          "most_frequent_count": 10580,
+          "unseen_in_train": 0
+        },
+        "fuel": {
+          "unique": 6,
+          "unknown": 86,
+          "most_frequent_count": 32695,
+          "unseen_in_train": 0
+        },
+        "transmission": {
+          "unique": 4,
+          "unknown": 148,
+          "most_frequent_count": 35224,
+          "unseen_in_train": 0
+        },
+        "drive": {
+          "unique": 4,
+          "unknown": 8086,
+          "most_frequent_count": 15391,
+          "unseen_in_train": 0
+        },
+        "type": {
+          "unique": 14,
+          "unknown": 1450,
+          "most_frequent_count": 12270,
+          "unseen_in_train": 0
+        },
+        "paint_color": {
+          "unique": 13,
+          "unknown": 8795,
+          "most_frequent_count": 8795,
+          "unseen_in_train": 0
+        },
+        "title_status": {
+          "unique": 7,
+          "unknown": 887,
+          "most_frequent_count": 35198,
+          "unseen_in_train": 0
+        },
+        "state": {
+          "unique": 51,
+          "unknown": 0,
+          "most_frequent_count": 7632,
+          "unseen_in_train": 0
+        }
+      }
+    },
+    "test": {
+      "rows": 38365,
+      "percent": 15.0821,
+      "groups": {
+        "count": 22796,
+        "max": 159,
+        "mean": 1.682970696613441,
+        "median": 1.0,
+        "p99": 10.0,
+        "size_histogram": {
+          "1": 16968,
+          "2": 2971,
+          "3": 1085,
+          "4": 609,
+          "5": 418,
+          "6": 233,
+          "7": 116,
+          "8": 90,
+          "9": 64,
+          "10": 47,
+          "11": 25,
+          "12": 35,
+          "13": 20,
+          "14": 18,
+          "15": 23,
+          "16": 18,
+          "17": 5,
+          "18": 8,
+          "19": 5,
+          "20": 5,
+          "21": 5,
+          "22": 3,
+          "23": 3,
+          "24": 2,
+          "27": 2,
+          "28": 1,
+          "29": 1,
+          "30": 2,
+          "31": 1,
+          "36": 1,
+          "39": 1,
+          "43": 1,
+          "44": 1,
+          "45": 2,
+          "50": 2,
+          "75": 1,
+          "112": 1,
+          "120": 1,
+          "126": 1,
+          "159": 1
+        }
+      },
+      "vin": {
+        "usable": 23855,
+        "unique_usable": 12121,
+        "missing": 14481,
+        "invalid": 29,
+        "wrong_length": 27,
+        "invalid_characters_at_length_17": 2,
+        "placeholders": 0
+      },
+      "numeric": {
+        "price": {
+          "count": 38365.0,
+          "mean": 17584.17401277206,
+          "std": 15190.31793570182,
+          "min": 1000.0,
+          "25%": 6999.0,
+          "50%": 13000.0,
+          "75%": 22950.0,
+          "max": 100000.0
+        },
+        "year": {
+          "count": 38365.0,
+          "mean": 2014.402893262088,
+          "std": 6.930778958932449,
+          "min": 1990.0,
+          "25%": 2011.0,
+          "50%": 2016.0,
+          "75%": 2019.0,
+          "max": 2027.0
+        },
+        "odometer": {
+          "count": 38365.0,
+          "mean": 113140.65653590512,
+          "std": 59506.988730230565,
+          "min": 1.0,
+          "25%": 72956.0,
+          "50%": 110476.0,
+          "75%": 148000.0,
+          "max": 500000.0
+        }
+      },
+      "categorical": {
+        "manufacturer": {
+          "unique": 41,
+          "unknown": 0,
+          "most_frequent_count": 6609,
+          "unseen_in_train": 1
+        },
+        "model": {
+          "unique": 6004,
+          "unknown": 0,
+          "most_frequent_count": 625,
+          "unseen_in_train": 2310
+        },
+        "condition": {
+          "unique": 7,
+          "unknown": 17965,
+          "most_frequent_count": 17965,
+          "unseen_in_train": 0
+        },
+        "cylinders": {
+          "unique": 9,
+          "unknown": 9849,
+          "most_frequent_count": 10545,
+          "unseen_in_train": 0
+        },
+        "fuel": {
+          "unique": 6,
+          "unknown": 142,
+          "most_frequent_count": 33000,
+          "unseen_in_train": 0
+        },
+        "transmission": {
+          "unique": 4,
+          "unknown": 144,
+          "most_frequent_count": 35286,
+          "unseen_in_train": 0
+        },
+        "drive": {
+          "unique": 4,
+          "unknown": 8129,
+          "most_frequent_count": 16175,
+          "unseen_in_train": 0
+        },
+        "type": {
+          "unique": 14,
+          "unknown": 1399,
+          "most_frequent_count": 12312,
+          "unseen_in_train": 0
+        },
+        "paint_color": {
+          "unique": 13,
+          "unknown": 8828,
+          "most_frequent_count": 8828,
+          "unseen_in_train": 0
+        },
+        "title_status": {
+          "unique": 7,
+          "unknown": 940,
+          "most_frequent_count": 35408,
+          "unseen_in_train": 0
+        },
+        "state": {
+          "unique": 51,
+          "unknown": 0,
+          "most_frequent_count": 7690,
+          "unseen_in_train": 0
+        }
+      }
+    }
+  },
+  "csv_roundtrip_verified": true,
+  "elapsed_seconds": 17.127
+}
