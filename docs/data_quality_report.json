@@ -1,0 +1,175 @@
+{
+  "initial_rows": 295451,
+  "removed": {
+    "exact_duplicates": 0,
+    "price_invalid": 0,
+    "price_out_of_range": 16690,
+    "year_invalid": 14,
+    "year_fractional": 0,
+    "year_out_of_range": 10977,
+    "odometer_invalid": 3047,
+    "odometer_out_of_range": 410,
+    "manufacturer_missing": 7486,
+    "model_missing": 2452,
+    "repeated_id": 0
+  },
+  "final_rows": 254375,
+  "retained_percent": 86.0972,
+  "vehicle_key": [
+    "manufacturer",
+    "model",
+    "year",
+    "odometer"
+  ],
+  "before": {
+    "numeric": {
+      "price": {
+        "count": 295451.0,
+        "mean": 3.384656038098518e+18,
+        "std": 1.8397434605094088e+21,
+        "min": 0.0,
+        "25%": 6200.0,
+        "50%": 12500.0,
+        "75%": 22500.0,
+        "max": 1e+24,
+        "nonfinite_or_invalid": 0
+      },
+      "year": {
+        "count": 295425.0,
+        "mean": 2012.7712346619278,
+        "std": 11.580429321190845,
+        "min": 1900.0,
+        "25%": 2010.0,
+        "50%": 2015.0,
+        "75%": 2019.0,
+        "max": 2027.0,
+        "nonfinite_or_invalid": 26
+      },
+      "odometer": {
+        "count": 291415.0,
+        "mean": 114561.87977626409,
+        "std": 171309.9181895697,
+        "min": 1.0,
+        "25%": 67626.5,
+        "50%": 107500.0,
+        "75%": 147372.0,
+        "max": 10000000.0,
+        "nonfinite_or_invalid": 4036
+      }
+    },
+    "missing": {
+      "id": 0,
+      "VIN": 121119,
+      "price": 0,
+      "year": 26,
+      "manufacturer": 10792,
+      "model": 3359,
+      "condition": 135490,
+      "cylinders": 80167,
+      "fuel": 1131,
+      "odometer": 4036,
+      "transmission": 1556,
+      "drive": 70375,
+      "type": 15809,
+      "paint_color": 74718,
+      "title_status": 6816,
+      "state": 0,
+      "posting_date": 0
+    },
+    "posting_date_utc": {
+      "min": "2026-09-30T07:17:53+00:00",
+      "max": "2026-11-03T04:41:25+00:00"
+    },
+    "duplicates": {
+      "id": {
+        "groups": 0,
+        "extra_rows": 0
+      },
+      "VIN": {
+        "groups": 29996,
+        "extra_rows": 84239
+      },
+      "vehicle": {
+        "groups": 42694,
+        "extra_rows": 107373
+      },
+      "exact_extra_rows": 0
+    }
+  },
+  "after": {
+    "numeric": {
+      "price": {
+        "count": 254375.0,
+        "mean": 17231.028709582308,
+        "std": 14962.820282099308,
+        "min": 1000.0,
+        "25%": 6995.0,
+        "50%": 12995.0,
+        "75%": 22000.0,
+        "max": 100000.0,
+        "nonfinite_or_invalid": 0
+      },
+      "year": {
+        "count": 254375.0,
+        "mean": 2014.4454643734643,
+        "std": 6.840834180934333,
+        "min": 1990.0,
+        "25%": 2011.0,
+        "50%": 2015.0,
+        "75%": 2019.0,
+        "max": 2027.0,
+        "nonfinite_or_invalid": 0
+      },
+      "odometer": {
+        "count": 254375.0,
+        "mean": 113411.2685995086,
+        "std": 59562.37940287211,
+        "min": 1.0,
+        "25%": 72913.0,
+        "50%": 111000.0,
+        "75%": 149000.0,
+        "max": 500000.0,
+        "nonfinite_or_invalid": 0
+      }
+    },
+    "missing": {
+      "id": 0,
+      "VIN": 96392,
+      "price": 0,
+      "year": 0,
+      "manufacturer": 0,
+      "model": 0,
+      "condition": 0,
+      "cylinders": 0,
+      "fuel": 0,
+      "odometer": 0,
+      "transmission": 0,
+      "drive": 0,
+      "type": 0,
+      "paint_color": 0,
+      "title_status": 0,
+      "state": 0,
+      "posting_date": 0
+    },
+    "posting_date_utc": {
+      "min": "2026-09-30T07:17:53+00:00",
+      "max": "2026-11-03T04:41:25+00:00"
+    },
+    "duplicates": {
+      "id": {
+        "groups": 0,
+        "extra_rows": 0
+      },
+      "VIN": {
+        "groups": 27260,
+        "extra_rows": 77208
+      },
+      "vehicle": {
+        "groups": 39317,
+        "extra_rows": 99030
+      },
+      "exact_extra_rows": 0
+    }
+  },
+  "elapsed_seconds": 15.58
+}
