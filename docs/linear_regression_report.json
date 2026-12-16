@@ -1,0 +1,309 @@
+{
+  "rows": {
+    "train": 177977,
+    "validation": 38033
+  },
+  "features": [
+    "year",
+    "odometer",
+    "manufacturer",
+    "model",
+    "condition",
+    "cylinders",
+    "fuel",
+    "transmission",
+    "drive",
+    "type",
+    "paint_color",
+    "title_status",
+    "state"
+  ],
+  "target": "price",
+  "numeric": [
+    "year",
+    "odometer"
+  ],
+  "categorical": [
+    "manufacturer",
+    "model",
+    "condition",
+    "cylinders",
+    "fuel",
+    "transmission",
+    "drive",
+    "type",
+    "paint_color",
+    "title_status",
+    "state"
+  ],
+  "versions": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "sklearn": "1.10.0",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0"
+  },
+  "limitations": [
+    "Линейная модель не учитывает взаимодействия и нелинейности без дополнительных признаков.",
+    "Цена не ограничена снизу. Отрицательные прогнозы включены в метрики.",
+    "Редкие категории объединены. Неизвестная категория даёт нули в своём блоке.",
+    "MAPE чувствительна к низким ценам. Качество на Test пока не измерялось."
+  ],
+  "dummy_regressor": {
+    "fit_seconds": 0.3980985000016517,
+    "predict_seconds": {
+      "validation": 0.00040330000047106296
+    },
+    "parameters": {
+      "constant": null,
+      "quantile": null,
+      "strategy": "median"
+    },
+    "validation": {
+      "mae_usd": 9962.0062314306,
+      "rmse_usd": 15416.37744757861,
+      "r2": -0.07533562585592946,
+      "mape_percent": 92.27505672427417,
+      "median_absolute_error_usd": 6990.0,
+      "negative_count": 0,
+      "negative_percent": 0.0,
+      "min_usd": 12990.0,
+      "max_usd": 12990.0
+    },
+    "artifact": {
+      "file": "dummy_regressor.joblib",
+      "bytes": 800,
+      "reload_verified": true,
+      "single_verified": true,
+      "batch_rows_verified": 38033,
+      "rtol": 1e-10,
+      "atol": 1e-08
+    }
+  },
+  "linear_regression": {
+    "fit_seconds": 6.571199899997737,
+    "predict_seconds": {
+      "train": 0.658404599998903,
+      "validation": 0.13734399999520974
+    },
+    "parameters": {
+      "copy_X": true,
+      "fit_intercept": true,
+      "n_jobs": null,
+      "positive": false,
+      "tol": 1e-06
+    },
+    "train": {
+      "mae_usd": 4467.649475737545,
+      "rmse_usd": 7068.352941078059,
+      "r2": 0.7759436563294897,
+      "mape_percent": 50.57491935940779,
+      "median_absolute_error_usd": 2892.4888835957245,
+      "negative_count": 8420,
+      "negative_percent": 4.730948380970575,
+      "min_usd": -28696.10313065521,
+      "max_usd": 101920.38711907923
+    },
+    "validation": {
+      "mae_usd": 5045.203777199961,
+      "rmse_usd": 7877.216588964061,
+      "r2": 0.7192466557308057,
+      "mape_percent": 53.65148891878692,
+      "median_absolute_error_usd": 3270.8568007286776,
+      "negative_count": 1871,
+      "negative_percent": 4.919412089501223,
+      "min_usd": -30278.811036597086,
+      "max_usd": 94579.96806032743
+    },
+    "artifact": {
+      "file": "linear_regression.joblib",
+      "bytes": 618354,
+      "reload_verified": true,
+      "single_verified": true,
+      "batch_rows_verified": 38033,
+      "rtol": 1e-10,
+      "atol": 1e-08
+    }
+  },
+  "preprocessing": {
+    "sparse_threshold": 1.0,
+    "standard_scaler": {
+      "copy": true,
+      "with_mean": true,
+      "with_std": true
+    },
+    "one_hot_encoder": {
+      "categories": "auto",
+      "drop": null,
+      "dtype": "float64",
+      "feature_name_combiner": "concat",
+      "handle_unknown": "ignore",
+      "max_categories": null,
+      "min_frequency": 10,
+      "sparse_output": true
+    },
+    "rare_by_feature": {
+      "manufacturer": 1,
+      "model": 14009,
+      "condition": 0,
+      "cylinders": 0,
+      "fuel": 0,
+      "transmission": 0,
+      "drive": 0,
+      "type": 0,
+      "paint_color": 0,
+      "title_status": 0,
+      "state": 0
+    },
+    "rare_categories": 14010,
+    "encoded_categorical_features": 2492,
+    "total_features": 2494,
+    "train": {
+      "type": "csr_matrix",
+      "shape": [
+        177977,
+        2494
+      ],
+      "nnz": 2313701,
+      "density": 0.0052125100240577385,
+      "sparsity": 0.9947874899759422
+    },
+    "validation": {
+      "type": "csr_matrix",
+      "shape": [
+        38033,
+        2494
+      ],
+      "nnz": 490155,
+      "density": 0.005167451445691942,
+      "sparsity": 0.994832548554308
+    }
+  },
+  "validation_mae_improvement_percent": 49.35554485719849,
+  "validation_minus_train": {
+    "mae_usd": 577.5543014624163,
+    "rmse_usd": 808.8636478860017,
+    "r2": -0.05669700059868399,
+    "mape_percent": 3.0765695593791307,
+    "median_absolute_error_usd": 378.36791713295315
+  },
+  "examples": [
+    {
+      "features": {
+        "year": 2015,
+        "odometer": 145400.0,
+        "manufacturer": "toyota",
+        "model": "camry",
+        "condition": "excellent",
+        "cylinders": "4 cylinders",
+        "fuel": "gas",
+        "transmission": "automatic",
+        "drive": "fwd",
+        "type": "sedan",
+        "paint_color": "black",
+        "title_status": "clean",
+        "state": "ca"
+      },
+      "prediction_usd": 10435.447546606601,
+      "unknown_model": false
+    },
+    {
+      "features": {
+        "year": 2015,
+        "odometer": 149000.0,
+        "manufacturer": "bmw",
+        "model": "x5",
+        "condition": "like new",
+        "cylinders": "6 cylinders",
+        "fuel": "gas",
+        "transmission": "automatic",
+        "drive": "rwd",
+        "type": "suv",
+        "paint_color": "black",
+        "title_status": "clean",
+        "state": "ca"
+      },
+      "prediction_usd": 11760.626441665627,
+      "unknown_model": false
+    },
+    {
+      "features": {
+        "year": 2014,
+        "odometer": 124522.0,
+        "manufacturer": "ford",
+        "model": "focus",
+        "condition": "excellent",
+        "cylinders": "4 cylinders",
+        "fuel": "gas",
+        "transmission": "automatic",
+        "drive": "fwd",
+        "type": "hatchback",
+        "paint_color": "grey",
+        "title_status": "clean",
+        "state": "ca"
+      },
+      "prediction_usd": 3565.7670533539713,
+      "unknown_model": false
+    },
+    {
+      "features": {
+        "year": 2008,
+        "odometer": 198000.0,
+        "manufacturer": "mercedes-benz",
+        "model": "e-class",
+        "condition": "excellent",
+        "cylinders": "6 cylinders",
+        "fuel": "gas",
+        "transmission": "automatic",
+        "drive": "4wd",
+        "type": "wagon",
+        "paint_color": "grey",
+        "title_status": "clean",
+        "state": "ca"
+      },
+      "prediction_usd": 3219.491262934316,
+      "unknown_model": false
+    },
+    {
+      "features": {
+        "year": 2006,
+        "odometer": 150000.0,
+        "manufacturer": "chevrolet",
+        "model": "silverado 1500",
+        "condition": "excellent",
+        "cylinders": "8 cylinders",
+        "fuel": "gas",
+        "transmission": "automatic",
+        "drive": "rwd",
+        "type": "pickup",
+        "paint_color": "red",
+        "title_status": "clean",
+        "state": "ca"
+      },
+      "prediction_usd": 8072.314157832016,
+      "unknown_model": false
+    },
+    {
+      "features": {
+        "year": 2015,
+        "odometer": 145400.0,
+        "manufacturer": "toyota",
+        "model": "__unseen_vehicle_model__",
+        "condition": "excellent",
+        "cylinders": "4 cylinders",
+        "fuel": "gas",
+        "transmission": "automatic",
+        "drive": "fwd",
+        "type": "sedan",
+        "paint_color": "black",
+        "title_status": "clean",
+        "state": "ca"
+      },
+      "prediction_usd": 13711.289369728434,
+      "unknown_model": true
+    }
+  ],
+  "warnings": [],
+  "examples_note": "Прогнозы модели на примерах из Train и с новой категорией. Рыночные цены не подтверждены."
+}
