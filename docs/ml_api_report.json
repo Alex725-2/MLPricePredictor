@@ -1,0 +1,257 @@
+{
+  "port": 8000,
+  "http": {
+    "/health": {
+      "status": 200,
+      "elapsed_ms": 3.1244000001606764
+    },
+    "/ready": {
+      "status": 200,
+      "elapsed_ms": 2.3634999997739214
+    },
+    "/docs": {
+      "status": 200,
+      "elapsed_ms": 2.39529999998922
+    },
+    "/redoc": {
+      "status": 200,
+      "elapsed_ms": 2.5170000008074567
+    },
+    "/openapi.json": {
+      "status": 200,
+      "elapsed_ms": 103.939900000114
+    },
+    "/api/v1/models": {
+      "status": 200,
+      "elapsed_ms": 2.852999999959138
+    },
+    "/api/v1/features": {
+      "status": 200,
+      "elapsed_ms": 2.3187000006146263
+    },
+    "/api/v1/metrics": {
+      "status": 200,
+      "elapsed_ms": 3.3671000001049833
+    },
+    "/api/v1/analytics": {
+      "status": 200,
+      "elapsed_ms": 4.201900001135073
+    },
+    "/api/v1/training-history": {
+      "status": 200,
+      "elapsed_ms": 3.6956000003556255
+    },
+    "/api/v1/feature-importance": {
+      "status": 200,
+      "elapsed_ms": 3.4297999991395045
+    },
+    "/api/v1/examples": {
+      "status": 200,
+      "elapsed_ms": 3.2725000000937143
+    },
+    "/api/v1/predict": {
+      "status": 200,
+      "elapsed_ms": 89.2561000000569
+    },
+    "/api/v1/predict/batch": {
+      "status": 200,
+      "elapsed_ms": 93.21119999913208
+    }
+  },
+  "versions": {
+    "python": "3.12.10",
+    "fastapi": "0.168.1",
+    "uvicorn": "0.58.0",
+    "starlette": "1.10.0",
+    "pydantic": "2.14.4",
+    "httpx": "0.29.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0",
+    "scikit-learn": "1.10.0",
+    "scipy": "1.18.1",
+    "catboost": "1.2.10"
+  },
+  "process_to_ready_seconds": 5.128867299999911,
+  "models": [
+    {
+      "model_id": "dummy_regressor",
+      "model_name": "DummyRegressor",
+      "version": "sha256-ce5b6dbcdccf",
+      "algorithm": "Медиана",
+      "purpose": "Базовый прогноз",
+      "is_primary": false,
+      "available": true,
+      "bytes": 800,
+      "load_seconds": 0.0014728999994986225
+    },
+    {
+      "model_id": "linear_regression",
+      "model_name": "Linear Regression",
+      "version": "sha256-a4e61dce426a",
+      "algorithm": "LinearRegression",
+      "purpose": "Линейное сравнение",
+      "is_primary": false,
+      "available": true,
+      "bytes": 618354,
+      "load_seconds": 0.050672100000156206
+    },
+    {
+      "model_id": "random_forest",
+      "model_name": "Random Forest",
+      "version": "sha256-5c4722875947",
+      "algorithm": "RandomForestRegressor",
+      "purpose": "Сравнение с ансамблем деревьев",
+      "is_primary": false,
+      "available": true,
+      "bytes": 18210561,
+      "load_seconds": 0.7596152000005532
+    },
+    {
+      "model_id": "catboost",
+      "model_name": "CatBoost",
+      "version": "1.0.0",
+      "algorithm": "CatBoostRegressor",
+      "purpose": "Основной прогноз",
+      "is_primary": true,
+      "available": true,
+      "bytes": 65194808,
+      "load_seconds": 0.07604820000051404
+    }
+  ],
+  "single_request": {
+    "year": 2015,
+    "odometer": 145400.0,
+    "manufacturer": "toyota",
+    "model": "camry",
+    "condition": "excellent",
+    "cylinders": "4 cylinders",
+    "fuel": "gas",
+    "transmission": "automatic",
+    "drive": "fwd",
+    "type": "sedan",
+    "paint_color": "black",
+    "title_status": "clean",
+    "state": "ca"
+  },
+  "single_response": {
+    "features": {
+      "year": 2015,
+      "odometer": 145400.0,
+      "manufacturer": "toyota",
+      "model": "camry",
+      "condition": "excellent",
+      "cylinders": "4 cylinders",
+      "fuel": "gas",
+      "transmission": "automatic",
+      "drive": "fwd",
+      "type": "sedan",
+      "paint_color": "black",
+      "title_status": "clean",
+      "state": "ca"
+    },
+    "predictions": [
+      {
+        "model_id": "dummy_regressor",
+        "model_name": "DummyRegressor",
+        "raw_prediction_usd": 12990.0,
+        "prediction_usd": 12990.0,
+        "is_primary": false,
+        "is_valid": true,
+        "warning": null
+      },
+      {
+        "model_id": "linear_regression",
+        "model_name": "Linear Regression",
+        "raw_prediction_usd": 10435.447546606601,
+        "prediction_usd": 10435.447546606601,
+        "is_primary": false,
+        "is_valid": true,
+        "warning": null
+      },
+      {
+        "model_id": "random_forest",
+        "model_name": "Random Forest",
+        "raw_prediction_usd": 10023.985190625064,
+        "prediction_usd": 10023.985190625064,
+        "is_primary": false,
+        "is_valid": true,
+        "warning": null
+      },
+      {
+        "model_id": "catboost",
+        "model_name": "CatBoost",
+        "raw_prediction_usd": 9743.992735605545,
+        "prediction_usd": 9743.992735605545,
+        "is_primary": true,
+        "is_valid": true,
+        "warning": null
+      }
+    ],
+    "warnings": [],
+    "request_id": "5aa8ea59-69da-4640-8920-60a8190410d0",
+    "api_version": "1.0.0",
+    "model_version": "1.0.0",
+    "currency": "USD",
+    "primary_model": "catboost",
+    "prediction_ms": 84.15590000004158,
+    "limitations": [
+      "Цена объявления в США, не гарантия стоимости сделки.",
+      "Ошибки на выборке не задают интервал для отдельного автомобиля."
+    ]
+  },
+  "batch_prediction_ms": 87.61330000015732,
+  "batch_predictions_usd": [
+    {
+      "dummy_regressor": 12990.0,
+      "linear_regression": 10435.447546606601,
+      "random_forest": 10023.985190625064,
+      "catboost": 9743.992735605545
+    },
+    {
+      "dummy_regressor": 12990.0,
+      "linear_regression": 11760.626441665627,
+      "random_forest": 8858.210961728102,
+      "catboost": 9273.676873421344
+    },
+    {
+      "dummy_regressor": 12990.0,
+      "linear_regression": 3565.7670533539713,
+      "random_forest": 5866.652718630007,
+      "catboost": 5055.085880989391
+    },
+    {
+      "dummy_regressor": 12990.0,
+      "linear_regression": 3219.491262934316,
+      "random_forest": 4919.186410827808,
+      "catboost": 4548.949412042546
+    },
+    {
+      "dummy_regressor": 12990.0,
+      "linear_regression": 8072.314157832016,
+      "random_forest": 9643.845535980443,
+      "catboost": 9045.239754588372
+    },
+    {
+      "dummy_regressor": 12990.0,
+      "linear_regression": 13711.289369728434,
+      "random_forest": 9953.187554117181,
+      "catboost": 9289.120957004856
+    }
+  ],
+  "comparison": {
+    "abs_tol_usd": 1e-06,
+    "rel_tol": 1e-09,
+    "count": 24,
+    "max_abs_diff_usd": 0.0
+  },
+  "invalid_input_status": 422,
+  "lifespan_seconds": 1.4373122999986663,
+  "shutdown_verified": true,
+  "unchanged_sha256": {
+    "dummy_regressor": "ce5b6dbcdccfb6d7f614fc808fa6431cf5879846e800e851a386c30b8443d848",
+    "linear_regression": "a4e61dce426a26b899b65cdffaa110fc5a65db50192b3b86074b9fc9bab8b0d9",
+    "random_forest": "5c4722875947d5c3846b01c9ec8430a386bcee50b871050bf4802f6448ea88ab",
+    "catboost": "599e80875b355e80a6b8bdaf809de4bf066e992eb69cbfab03c4167e3e497da6"
+  }
+}
