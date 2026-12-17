@@ -38,9 +38,9 @@ def prepare(frame):
     return data
 
 
-def pool(frame, labeled=False):
+def pool(frame, labeled=False, *, threads=THREADS):
     return Pool(prepare(frame), label=frame[TARGET] if labeled else None,
-                cat_features=CATEGORICAL_FEATURES, feature_names=FEATURES, thread_count=THREADS)
+                cat_features=CATEGORICAL_FEATURES, feature_names=FEATURES, thread_count=threads)
 
 
 def metadata():
@@ -61,8 +61,8 @@ def metadata():
     }
 
 
-def predict(model, data):
-    return model.predict(data, thread_count=THREADS)
+def predict(model, data, *, threads=THREADS):
+    return model.predict(data, thread_count=threads)
 
 
 def fit(train, validation, params=PARAMS):

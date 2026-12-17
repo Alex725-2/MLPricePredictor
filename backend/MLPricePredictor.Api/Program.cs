@@ -61,7 +61,7 @@ var app = builder.Build();
 app.UseMiddleware<RequestMiddleware>();
 app.UseStatusCodePages();
 app.UseCors();
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || config.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();

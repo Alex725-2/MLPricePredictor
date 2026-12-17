@@ -1,0 +1,11 @@
+# Фрагмент для будущей настройки Caddy на хосте. Не применять без проверки.
+# Переменные задаются в окружении службы Caddy отдельно от Docker Compose.
+{$ML_SITE} {
+    # Ограничиваем доступ ко всей демонстрации из-за общей истории.
+    basic_auth {
+        demo {$ML_DEMO_PASSWORD_HASH}
+    }
+    reverse_proxy 127.0.0.1:{$FRONTEND_PORT} {
+        header_up -Authorization
+    }
+}

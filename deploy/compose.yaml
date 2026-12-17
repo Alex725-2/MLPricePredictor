@@ -1,0 +1,75 @@
+name: mlpricepredictor
+
+services:
+  ml:
+    build:
+      context: ..
+      dockerfile: deploy/ml.Dockerfile
+    environment:
+      ML_THREADS: "${ML_THREADS:-2}"
+    volumes:
+      - type: bind
+        source: "${MODEL_DIR:?Укажите абсолютный путь MODEL_DIR}"
+        target: /app/models
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [private]
+    restart: unless-stopped
+    stop_grace_period: 75s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    depends_on:
+      ml:
+        condition: service_healthy
+    environment:
+      FastApi__BaseUrl: "http://ml:8000/"
+      FastApi__TimeoutSeconds: "${FASTAPI_TIMEOUT_SECONDS:-30}"
+      History__Capacity: "${HISTORY_CAPACITY:-1000}"
+      Swagger__Enabled: "${SWAGGER_ENABLED:-false}"
+    networks: [private]
+    restart: unless-stopped
+    stop_grace_period: 75s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:?Укажите свободный порт FRONTEND_PORT}:8080"
+    networks: [edge, private]
+    restart: unless-stopped
+    stop_grace_period: 100s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  private:
+    internal: true
+  edge:
+    driver: bridge

@@ -1,0 +1,40 @@
+{
+  "model_version": "1.0.0",
+  "files": [
+    {
+      "name": "car_price_model.cbm",
+      "path": "models/car_price_model.cbm",
+      "bytes": 65194808,
+      "sha256": "599e80875b355e80a6b8bdaf809de4bf066e992eb69cbfab03c4167e3e497da6",
+      "purpose": "Основная модель CatBoost в формате CBM"
+    },
+    {
+      "name": "catboost_metadata.json",
+      "path": "models/catboost_metadata.json",
+      "bytes": 1731,
+      "sha256": "b202b80b1487d9e975727ca84077fcabc967b9113996cba3bd12cdd03a54bd7b",
+      "purpose": "Версия модели, контракт и нормализация признаков"
+    },
+    {
+      "name": "dummy_regressor.joblib",
+      "path": "models/dummy_regressor.joblib",
+      "bytes": 800,
+      "sha256": "ce5b6dbcdccfb6d7f614fc808fa6431cf5879846e800e851a386c30b8443d848",
+      "purpose": "Базовая модель медианной цены"
+    },
+    {
+      "name": "linear_regression.joblib",
+      "path": "models/linear_regression.joblib",
+      "bytes": 618354,
+      "sha256": "a4e61dce426a26b899b65cdffaa110fc5a65db50192b3b86074b9fc9bab8b0d9",
+      "purpose": "Линейная регрессия с предобработкой"
+    },
+    {
+      "name": "random_forest.joblib",
+      "path": "models/random_forest.joblib",
+      "bytes": 18210561,
+      "sha256": "5c4722875947d5c3846b01c9ec8430a386bcee50b871050bf4802f6448ea88ab",
+      "purpose": "Случайный лес с предобработкой"
+    }
+  ]
+}

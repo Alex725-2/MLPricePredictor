@@ -1,3 +1,4 @@
+import warnings
 from dataclasses import dataclass, field
 from threading import Lock
 from time import perf_counter
@@ -6,11 +7,12 @@ from uuid import UUID
 
 import numpy as np
 import pandas as pd
+from sklearn.exceptions import InconsistentVersionWarning
 
 from ml.evaluate_models import FILES, MODELS, PRIMARY, hashes, load_models
 from ml.features import FEATURES, CATEGORICAL_FEATURES
 from ml.train_catboost import pool, predict
-from ..config import ALGORITHMS, log
+from ..config import ALGORITHMS, INFERENCE_THREADS, log
 from ..schemas import BatchResponse, Estimate, ModelInfo, Result, Vehicle
 from .report_service import Reports, load_reports
 
@@ -46,7 +48,11 @@ class Service:
             outputs = {}
             for name, model in self.models.items():
                 try:
-                    values = predict(model, pool(frame)) if name == PRIMARY else model.predict(frame)
+                    if name == PRIMARY:
+                        inputs = pool(frame, threads=INFERENCE_THREADS)
+                        values = predict(model, inputs, threads=INFERENCE_THREADS)
+                    else:
+                        values = model.predict(frame)
                     values = np.asarray(values, dtype=float)
                     if values.shape != (len(frame),) or not np.isfinite(values).all():
                         raise ValueError("Некорректный результат")
@@ -76,7 +82,13 @@ def startup() -> Service:
         raise ValueError("Недопустимый путь модели")
     if hashes(FILES) != reports.checksums:
         raise ValueError("Нарушена целостность моделей")
-    models, timing = load_models()
+    # При несовпадении версии Scikit-learn не объявляем сервис готовым.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", InconsistentVersionWarning)
+        models, timing = load_models()
+    # Ограничиваем параллелизм только в памяти сервиса, без изменения файла.
+    forest = models["random_forest"].named_steps["forest"]
+    forest.n_jobs = min(forest.n_jobs, INFERENCE_THREADS)
     if models[PRIMARY].tree_count_ != reports.history.tree_count:
         raise ValueError("Несовместимая версия CatBoost")
     catalog = []

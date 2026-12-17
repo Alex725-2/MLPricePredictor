@@ -10,6 +10,9 @@ VERSION = "1.0.0"
 REQUIRED_FIELDS = {"year", "odometer", *REQUIRED}
 MAX_LENGTH = 128
 MAX_BATCH = 100
+INFERENCE_THREADS = int(os.getenv("ML_THREADS", "4"))
+if INFERENCE_THREADS < 1:
+    raise ValueError("ML_THREADS должен быть положительным целым числом")
 ORIGINS = [s.strip() for s in os.getenv("ML_CORS_ORIGINS", "").split(",") if s.strip()]
 if "*" in ORIGINS:
     raise ValueError("Укажите конкретные источники CORS")
