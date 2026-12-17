@@ -1,0 +1,18 @@
+.chapters{display:flex;flex-wrap:wrap;gap:8px}
+.chapters a{padding:9px 13px;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:14px}
+.chapters a:hover,.chapters a[aria-current]{background:var(--active);color:var(--accent);border-color:var(--accent)}
+.chapter{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);overflow-wrap:anywhere}
+.chapter .grid{align-items:start}
+.chapter p{max-width:90ch;line-height:1.75}
+.chapter details{border-top:1px solid var(--border);margin-top:16px}
+.chapter summary{margin-top:14px;font-weight:600}
+.chapter td,.chapter th{white-space:normal;min-width:105px;text-align:left;overflow-wrap:normal}
+.chapter td:last-child{min-width:145px}
+.chapter .scroll{margin-top:18px}
+.formula{display:block;color:var(--text);border-left:3px solid var(--accent);border-radius:4px;background:var(--bg);padding:14px;margin:16px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.source-link{display:inline-block;color:var(--accent);margin:14px 14px 0 0;font-size:14px;overflow-wrap:anywhere}
+.source-link:hover{text-decoration:underline}
+.term{position:relative;text-decoration:underline dotted;cursor:help}
+.term span{display:none;position:absolute;z-index:5;bottom:130%;left:0;padding:12px;width:min(240px,65vw);color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:8px}
+.term:focus span,.term:hover span{display:block}
+@media(max-width:600px){.chapters a{font-size:13px;padding:7px 9px}.chapter .panel{padding:16px}.chapter p{font-size:14px}.chapter .line h2{overflow-wrap:anywhere}}

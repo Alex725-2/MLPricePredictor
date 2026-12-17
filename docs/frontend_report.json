@@ -1,0 +1,514 @@
+{
+  "schema_version": "1.0.0",
+  "base_commit": "106693a",
+  "node": "26.13.0",
+  "npm": "12.2.2",
+  "dependencies": {
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-is": "19.3.1",
+    "react-router-dom": "7.18.8",
+    "recharts": "3.11.3"
+  },
+  "dev_dependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "jsdom": "27.4.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  },
+  "tests_passed": {
+    "vitest": 16,
+    "python_unittest": 64,
+    "xunit": 23
+  },
+  "typecheck": "passed",
+  "production_build": {
+    "status": "passed",
+    "modules": 2872,
+    "seconds": 12.84,
+    "bytes": {
+      "car.png": 2105766,
+      "index.html": 676,
+      "mark.svg": 180,
+      "assets/charts-BqMYWRjP.js": 381611,
+      "assets/index-DHlMuOcN.js": 36255,
+      "assets/index-WKtpJxRU.css": 12474,
+      "assets/react-BroXYUWJ.js": 261706,
+      "assets/vendor-BXpE0JR4.js": 157600
+    }
+  },
+  "dev_server": {
+    "http": {
+      "/": {
+        "status": 200,
+        "ms": 18.586,
+        "correlation_id": null
+      },
+      "/health": {
+        "status": 200,
+        "ms": 92.28699999999999,
+        "correlation_id": "d35be36e-7236-4196-85a1-bde014bd7a31"
+      },
+      "/ready": {
+        "status": 200,
+        "ms": 7.9830000000000005,
+        "correlation_id": "94a2591c-521c-4116-9a04-04fad7badf53"
+      },
+      "/api/v1/models": {
+        "status": 200,
+        "ms": 6.8389999999999995,
+        "correlation_id": "527a8e93-d5a9-435d-9a77-8f3fbe8a7de8"
+      },
+      "/api/v1/features": {
+        "status": 200,
+        "ms": 7.582,
+        "correlation_id": "cdc54543-cb5d-474a-a975-a9d4c1a8d48c"
+      },
+      "/api/v1/metrics": {
+        "status": 200,
+        "ms": 31.843999999999998,
+        "correlation_id": "88b71a9e-72a2-4ba3-810d-d56a6bfe3eb5"
+      },
+      "/api/v1/analytics": {
+        "status": 200,
+        "ms": 12.345,
+        "correlation_id": "24e970f6-067d-4361-ae84-b3a960801ba5"
+      },
+      "/api/v1/feature-importance": {
+        "status": 200,
+        "ms": 7.427,
+        "correlation_id": "87d1b598-b45e-43a7-b687-76a62f6cacd4"
+      },
+      "/api/v1/training-history": {
+        "status": 200,
+        "ms": 34.105000000000004,
+        "correlation_id": "a55d7315-c20a-49b5-bb43-638d6bee1d39"
+      },
+      "/api/v1/examples": {
+        "status": 200,
+        "ms": 7.619,
+        "correlation_id": "e380479a-1a3f-4263-82e3-f73c8625eed1"
+      },
+      "/api/v1/history": {
+        "status": 200,
+        "ms": 4.77,
+        "correlation_id": "028d07f0-e322-43ba-a8dc-2aa2d25f45c2"
+      },
+      "/api/v1/predict": {
+        "status": 200,
+        "ms": 92.729,
+        "correlation_id": "47bd35e1-ff4c-466b-ab5f-2e891fc2d88c"
+      },
+      "/api/v1/predict/batch": {
+        "status": 200,
+        "ms": 101.287,
+        "correlation_id": "2f5badea-a5e1-4b7c-bf31-50e2410810d7"
+      },
+      "/api/v1/history?page=1&page_size=10": {
+        "status": 200,
+        "ms": 5.257000000000001,
+        "correlation_id": "eed2c3a9-4958-4d79-9535-4b0e2799d0ee"
+      },
+      "/api/v1/history/924a0eb6-6757-4ae1-b564-cbf7f3daa483": {
+        "status": 200,
+        "ms": 5.078,
+        "correlation_id": "0118aedc-4f89-4fea-90e6-65195cece9f6"
+      }
+    },
+    "proxy": "http://localhost:5173",
+    "backend": "http://127.0.0.1:5000",
+    "get_parity": true,
+    "single_request_id": "64f24880-9716-4f97-ae0f-077a3947699f",
+    "batch_request_id": "92bf5189-c404-40da-a4f2-19d463062034",
+    "predictions_usd": [
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 10435.447546606601,
+        "random_forest": 10023.985190625064,
+        "catboost": 9743.992735605545
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 11760.626441665627,
+        "random_forest": 8858.210961728102,
+        "catboost": 9273.676873421344
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 3565.7670533539713,
+        "random_forest": 5866.652718630007,
+        "catboost": 5055.085880989391
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 3219.491262934316,
+        "random_forest": 4919.186410827807,
+        "catboost": 4548.949412042546
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 8072.314157832016,
+        "random_forest": 9643.845535980443,
+        "catboost": 9045.239754588372
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 13711.289369728434,
+        "random_forest": 9953.187554117181,
+        "catboost": 9289.120957004856
+      }
+    ],
+    "comparison": {
+      "count": 24,
+      "max_abs_diff_usd": 9.094947017729282e-13,
+      "abs_tol_usd": 0.000001,
+      "rel_tol": 1e-9
+    },
+    "history_added": 7,
+    "validation_error": 422
+  },
+  "production_preview": {
+    "http": {
+      "/": {
+        "status": 200,
+        "ms": 16.688000000000002,
+        "correlation_id": null
+      },
+      "/health": {
+        "status": 200,
+        "ms": 5.21,
+        "correlation_id": "b234509a-0eca-48c6-b78c-abc6ce1f6d09"
+      },
+      "/ready": {
+        "status": 200,
+        "ms": 8.293999999999999,
+        "correlation_id": "10d00765-07aa-4ce6-a730-c73fe0a7d5f1"
+      },
+      "/api/v1/models": {
+        "status": 200,
+        "ms": 9.395999999999999,
+        "correlation_id": "049db133-e85c-48dc-98d1-913469cdb2d4"
+      },
+      "/api/v1/features": {
+        "status": 200,
+        "ms": 7.626,
+        "correlation_id": "2296b8f9-a344-46bc-adfe-fe981f13e3f0"
+      },
+      "/api/v1/metrics": {
+        "status": 200,
+        "ms": 8.728,
+        "correlation_id": "a1f73ec8-9c35-40ef-8355-016288e8fb69"
+      },
+      "/api/v1/analytics": {
+        "status": 200,
+        "ms": 31.406999999999996,
+        "correlation_id": "ad9c4603-0ee8-42ff-b2dc-28dee76d09bc"
+      },
+      "/api/v1/feature-importance": {
+        "status": 200,
+        "ms": 20.320999999999998,
+        "correlation_id": "384fe931-9c62-4fb1-9cbb-b0623b69c09a"
+      },
+      "/api/v1/training-history": {
+        "status": 200,
+        "ms": 11.586,
+        "correlation_id": "f9491a00-c208-48d1-9670-7ee099708e46"
+      },
+      "/api/v1/examples": {
+        "status": 200,
+        "ms": 27.983,
+        "correlation_id": "0dd2fe77-9cc8-479b-9a34-0fa88d6b7a29"
+      },
+      "/api/v1/history": {
+        "status": 200,
+        "ms": 28.369,
+        "correlation_id": "c7e64e20-4076-4a41-b9c1-bce6279accec"
+      },
+      "/api/v1/predict": {
+        "status": 200,
+        "ms": 129.539,
+        "correlation_id": "6e3d4277-8301-4a2c-918c-32499ac40a8f"
+      },
+      "/api/v1/predict/batch": {
+        "status": 200,
+        "ms": 116.74900000000001,
+        "correlation_id": "8a2c136d-2966-4d27-a81d-a1a2c071f959"
+      },
+      "/api/v1/history?page=1&page_size=10": {
+        "status": 200,
+        "ms": 14.586,
+        "correlation_id": "94b3a0ca-3236-4a2c-ad6d-9bd446311d03"
+      },
+      "/api/v1/history/a9263278-4f1b-45af-a47f-86fb77f2e158": {
+        "status": 200,
+        "ms": 10.115,
+        "correlation_id": "cded3f23-6e22-4950-90ee-8bb2d4010572"
+      }
+    },
+    "proxy": "http://localhost:5173",
+    "backend": "http://127.0.0.1:5000",
+    "get_parity": true,
+    "single_request_id": "9643a14d-480d-412e-9a17-247b43524b62",
+    "batch_request_id": "8986796a-878b-458d-b137-9f1f1a887bb9",
+    "predictions_usd": [
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 10435.447546606601,
+        "random_forest": 10023.985190625064,
+        "catboost": 9743.992735605545
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 11760.626441665627,
+        "random_forest": 8858.210961728102,
+        "catboost": 9273.676873421344
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 3565.7670533539713,
+        "random_forest": 5866.652718630007,
+        "catboost": 5055.085880989391
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 3219.491262934316,
+        "random_forest": 4919.186410827808,
+        "catboost": 4548.949412042546
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 8072.314157832016,
+        "random_forest": 9643.845535980443,
+        "catboost": 9045.239754588372
+      },
+      {
+        "dummy_regressor": 12990,
+        "linear_regression": 13711.289369728434,
+        "random_forest": 9953.187554117181,
+        "catboost": 9289.120957004856
+      }
+    ],
+    "comparison": {
+      "count": 24,
+      "max_abs_diff_usd": 0,
+      "abs_tol_usd": 0.000001,
+      "rel_tol": 1e-9
+    },
+    "history_added": 7,
+    "validation_error": 422
+  },
+  "browser": {
+    "name": "Microsoft Edge 159.0.4402.55 (headless)",
+    "viewports_px": [
+      [
+        1440,
+        1000
+      ],
+      [
+        820,
+        1040
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "checks": [
+      {
+        "path": "/",
+        "width": 1440,
+        "content": 1425,
+        "charts": 1,
+        "bars": 0
+      },
+      {
+        "path": "/",
+        "width": 390,
+        "content": 390,
+        "charts": 1,
+        "bars": 0
+      },
+      {
+        "path": "/",
+        "width": 820,
+        "content": 805,
+        "charts": 1,
+        "bars": 0
+      },
+      {
+        "path": "/predict",
+        "width": 1440,
+        "content": 1425,
+        "charts": 2,
+        "bars": 4
+      },
+      {
+        "path": "/batch",
+        "width": 1440,
+        "content": 1425,
+        "charts": 0,
+        "bars": 0
+      },
+      {
+        "path": "/history",
+        "width": 1440,
+        "content": 1440,
+        "charts": 0,
+        "bars": 0
+      },
+      {
+        "path": "/models",
+        "width": 1440,
+        "content": 1425,
+        "charts": 4,
+        "bars": 8
+      },
+      {
+        "path": "/dataset",
+        "width": 1440,
+        "content": 1425,
+        "charts": 17,
+        "bars": 103
+      },
+      {
+        "path": "/importance",
+        "width": 1440,
+        "content": 1425,
+        "charts": 2,
+        "bars": 13
+      },
+      {
+        "path": "/training",
+        "width": 1440,
+        "content": 1425,
+        "charts": 3,
+        "bars": 0
+      },
+      {
+        "path": "/errors",
+        "width": 1440,
+        "content": 1425,
+        "charts": 8,
+        "bars": 14
+      },
+      {
+        "path": "/architecture",
+        "width": 1440,
+        "content": 1425,
+        "charts": 0,
+        "bars": 0
+      },
+      {
+        "path": "/errors",
+        "width": 390,
+        "content": 390,
+        "charts": 8,
+        "bars": 14
+      },
+      {
+        "path": "/models",
+        "width": 390,
+        "content": 390,
+        "charts": 4,
+        "bars": 8
+      },
+      {
+        "path": "/predict",
+        "width": 390,
+        "content": 390,
+        "charts": 0,
+        "bars": 0
+      },
+      {
+        "path": "/batch",
+        "width": 390,
+        "content": 390,
+        "charts": 0,
+        "bars": 0
+      },
+      {
+        "path": "/dataset",
+        "width": 390,
+        "content": 390,
+        "charts": 17,
+        "bars": 103
+      },
+      {
+        "path": "/training",
+        "width": 390,
+        "content": 390,
+        "charts": 3,
+        "bars": 0
+      },
+      {
+        "path": "/importance",
+        "width": 390,
+        "content": 390,
+        "charts": 2,
+        "bars": 13
+      },
+      {
+        "path": "/architecture",
+        "width": 390,
+        "content": 390,
+        "charts": 0,
+        "bars": 0
+      },
+      {
+        "path": "/history",
+        "width": 390,
+        "content": 390,
+        "charts": 0,
+        "bars": 0
+      }
+    ],
+    "escape_focus_restored": true,
+    "theme_switched": true,
+    "csv_rows": 6,
+    "csv_forecast_count": 24,
+    "csv_max_abs_diff_usd": 9.094947017729282e-13,
+    "screenshots": [
+      "docs/screenshots/batch.png",
+      "docs/screenshots/errors.png",
+      "docs/screenshots/importance.png",
+      "docs/screenshots/mobile.png",
+      "docs/screenshots/overview.png",
+      "docs/screenshots/predict.png",
+      "docs/screenshots/tablet.png",
+      "docs/screenshots/training.png"
+    ]
+  },
+  "ports_released": [
+    5173,
+    5000,
+    8000
+  ],
+  "sha256_before": {
+    "dummy_regressor": "ce5b6dbcdccfb6d7f614fc808fa6431cf5879846e800e851a386c30b8443d848",
+    "linear_regression": "a4e61dce426a26b899b65cdffaa110fc5a65db50192b3b86074b9fc9bab8b0d9",
+    "random_forest": "5c4722875947d5c3846b01c9ec8430a386bcee50b871050bf4802f6448ea88ab",
+    "catboost": "599e80875b355e80a6b8bdaf809de4bf066e992eb69cbfab03c4167e3e497da6"
+  },
+  "sha256_after": {
+    "dummy_regressor": "ce5b6dbcdccfb6d7f614fc808fa6431cf5879846e800e851a386c30b8443d848",
+    "linear_regression": "a4e61dce426a26b899b65cdffaa110fc5a65db50192b3b86074b9fc9bab8b0d9",
+    "random_forest": "5c4722875947d5c3846b01c9ec8430a386bcee50b871050bf4802f6448ea88ab",
+    "catboost": "599e80875b355e80a6b8bdaf809de4bf066e992eb69cbfab03c4167e3e497da6"
+  },
+  "test_re_evaluated": false,
+  "notes": [
+    "Количество исходных объявлений и период публикаций не представлены в API. Vite извлекает эти агрегаты из docs/data_quality_report.json при сборке.",
+    "История общая для процесса .NET и теряется при перезапуске.",
+    "Проверка экрана выполнена в Edge с эмуляцией размеров окна, без физических мобильных устройств.",
+    "Указаны локальные замеры, нагрузочное тестирование не проводилось."
+  ]
+}
