@@ -10,6 +10,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM nginx:stable-alpine
+RUN apk --no-cache upgrade
 COPY deploy/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /src/frontend/dist/ /srv/frontend/
 USER nginx

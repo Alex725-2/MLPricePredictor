@@ -8,7 +8,10 @@ COPY backend/ ./
 RUN dotnet publish MLPricePredictor.Api/MLPricePredictor.Api.csproj -c Release --no-restore -o /publish -p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update --error-on=any \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /publish/ ./
 ENV ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_HTTP_PORTS=8080

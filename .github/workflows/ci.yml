@@ -120,6 +120,9 @@ jobs:
           context: .
           file: deploy/${{ matrix.service }}.Dockerfile
           platforms: linux/amd64
+          pull: true
+          # На время проверки исправлений ОС не используем старые слои.
+          no-cache: true
           load: true
           push: false
           provenance: false
