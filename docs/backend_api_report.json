@@ -1,0 +1,238 @@
+{
+  "sdk": "8.0.428",
+  "framework": "net8.0",
+  "http": {
+    "/swagger/index.html": {
+      "status": 200,
+      "ms": 87.521,
+      "correlation_id": "e5be3e70-0860-4a97-9601-f166c83c8cfa"
+    },
+    "/swagger/v1/swagger.json": {
+      "status": 200,
+      "ms": 213.177,
+      "correlation_id": "b6327173-b697-49e7-8a20-5ed62ea9ed8f"
+    },
+    "/health": {
+      "status": 200,
+      "ms": 4.117,
+      "correlation_id": "9e85da5c-41e2-41af-9a99-e01952390201"
+    },
+    "/ready": {
+      "status": 200,
+      "ms": 5.6049999999999995,
+      "correlation_id": "7eb5a24a-9d56-410b-869e-36fc75fdcc49"
+    },
+    "/api/v1/models": {
+      "status": 200,
+      "ms": 46.799,
+      "correlation_id": "42238530-69bf-49a0-a16f-89f7b980aa2d"
+    },
+    "/api/v1/features": {
+      "status": 200,
+      "ms": 23.019000000000002,
+      "correlation_id": "d90c0cc9-ef33-42f7-af80-34a66dc228d4"
+    },
+    "/api/v1/metrics": {
+      "status": 200,
+      "ms": 52.434000000000005,
+      "correlation_id": "42420f8b-0045-422e-bff6-3b7c97836c3a"
+    },
+    "/api/v1/analytics": {
+      "status": 200,
+      "ms": 36.812999999999995,
+      "correlation_id": "f5ca0c0e-2ab5-4c99-8db8-ce4cc1b5941a"
+    },
+    "/api/v1/feature-importance": {
+      "status": 200,
+      "ms": 17.741,
+      "correlation_id": "06ff2038-5cfa-49bf-b8c7-c7d5f5b344b8"
+    },
+    "/api/v1/training-history": {
+      "status": 200,
+      "ms": 33.334,
+      "correlation_id": "e6d72310-3a6b-4f91-9cd9-018cb8eb8bbd"
+    },
+    "/api/v1/examples": {
+      "status": 200,
+      "ms": 33.439,
+      "correlation_id": "b4f46e4a-610c-48c8-b022-79d18e0e52c8"
+    },
+    "/api/v1/predict": {
+      "status": 200,
+      "ms": 147.011,
+      "correlation_id": "e618d64b-a698-44e6-b125-49ad3c5c0a78"
+    },
+    "/api/v1/predict/batch": {
+      "status": 200,
+      "ms": 107.359,
+      "correlation_id": "a12fec5f-7b94-4bbe-9e4e-13d463835e0e"
+    },
+    "/api/v1/history": {
+      "status": 200,
+      "ms": 21.99,
+      "correlation_id": "f0e3abca-6d74-42b7-82c1-606c0797f79a"
+    },
+    "/api/v1/history/9efec693-dadc-425c-bc8d-9c76de197987": {
+      "status": 200,
+      "ms": 10.14,
+      "correlation_id": "a08f0764-ecf4-4a25-a70c-dbb1da0877de"
+    },
+    "/api/v1/history?page=2&page_size=4": {
+      "status": 200,
+      "ms": 6.907,
+      "correlation_id": "9c357973-5eca-4fb6-8eb9-e00536463193"
+    }
+  },
+  "sha256_before": {
+    "dummy_regressor": "ce5b6dbcdccfb6d7f614fc808fa6431cf5879846e800e851a386c30b8443d848",
+    "linear_regression": "a4e61dce426a26b899b65cdffaa110fc5a65db50192b3b86074b9fc9bab8b0d9",
+    "random_forest": "5c4722875947d5c3846b01c9ec8430a386bcee50b871050bf4802f6448ea88ab",
+    "catboost": "599e80875b355e80a6b8bdaf809de4bf066e992eb69cbfab03c4167e3e497da6"
+  },
+  "fastapi_ready_seconds": 6.372662400000991,
+  "backend_ready_seconds": 1.2962670999986585,
+  "get_parity": true,
+  "single_request": {
+    "year": 2015,
+    "odometer": 145400.0,
+    "manufacturer": "toyota",
+    "model": "camry",
+    "condition": "excellent",
+    "cylinders": "4 cylinders",
+    "fuel": "gas",
+    "transmission": "automatic",
+    "drive": "fwd",
+    "type": "sedan",
+    "paint_color": "black",
+    "title_status": "clean",
+    "state": "ca"
+  },
+  "single_response": {
+    "features": {
+      "year": 2015,
+      "odometer": 145400,
+      "manufacturer": "toyota",
+      "model": "camry",
+      "condition": "excellent",
+      "cylinders": "4 cylinders",
+      "fuel": "gas",
+      "transmission": "automatic",
+      "drive": "fwd",
+      "type": "sedan",
+      "paint_color": "black",
+      "title_status": "clean",
+      "state": "ca"
+    },
+    "predictions": [
+      {
+        "model_id": "dummy_regressor",
+        "model_name": "DummyRegressor",
+        "raw_prediction_usd": 12990,
+        "prediction_usd": 12990,
+        "is_primary": false,
+        "is_valid": true,
+        "warning": null
+      },
+      {
+        "model_id": "linear_regression",
+        "model_name": "Linear Regression",
+        "raw_prediction_usd": 10435.447546606601,
+        "prediction_usd": 10435.447546606601,
+        "is_primary": false,
+        "is_valid": true,
+        "warning": null
+      },
+      {
+        "model_id": "random_forest",
+        "model_name": "Random Forest",
+        "raw_prediction_usd": 10023.985190625064,
+        "prediction_usd": 10023.985190625064,
+        "is_primary": false,
+        "is_valid": true,
+        "warning": null
+      },
+      {
+        "model_id": "catboost",
+        "model_name": "CatBoost",
+        "raw_prediction_usd": 9743.992735605545,
+        "prediction_usd": 9743.992735605545,
+        "is_primary": true,
+        "is_valid": true,
+        "warning": null
+      }
+    ],
+    "warnings": [],
+    "request_id": "ab0b74e7-73da-42f1-9007-dbd6083c1a0a",
+    "api_version": "1.0.0",
+    "model_version": "1.0.0",
+    "currency": "USD",
+    "primary_model": "catboost",
+    "prediction_ms": 86.06200000031095,
+    "limitations": [
+      "Цена объявления в США, не гарантия стоимости сделки.",
+      "Ошибки на выборке не задают интервал для отдельного автомобиля."
+    ]
+  },
+  "batch_prediction_ms": 78.16190000085044,
+  "batch_request_id": "7753d6f7-d25f-40ec-b70f-ddb6e0efe65e",
+  "batch_predictions_usd": [
+    {
+      "dummy_regressor": 12990,
+      "linear_regression": 10435.447546606601,
+      "random_forest": 10023.985190625064,
+      "catboost": 9743.992735605545
+    },
+    {
+      "dummy_regressor": 12990,
+      "linear_regression": 11760.626441665627,
+      "random_forest": 8858.210961728102,
+      "catboost": 9273.676873421344
+    },
+    {
+      "dummy_regressor": 12990,
+      "linear_regression": 3565.7670533539713,
+      "random_forest": 5866.652718630007,
+      "catboost": 5055.085880989391
+    },
+    {
+      "dummy_regressor": 12990,
+      "linear_regression": 3219.491262934316,
+      "random_forest": 4919.186410827807,
+      "catboost": 4548.949412042546
+    },
+    {
+      "dummy_regressor": 12990,
+      "linear_regression": 8072.314157832016,
+      "random_forest": 9643.845535980443,
+      "catboost": 9045.239754588372
+    },
+    {
+      "dummy_regressor": 12990,
+      "linear_regression": 13711.289369728434,
+      "random_forest": 9953.187554117181,
+      "catboost": 9289.120957004856
+    }
+  ],
+  "comparison": {
+    "count": 24,
+    "max_abs_diff_usd": 9.094947017729282e-13,
+    "abs_tol_usd": 1e-06,
+    "rel_tol": 1e-09
+  },
+  "history_count": 7,
+  "validation_error": 422,
+  "without_fastapi": {
+    "/health": 200,
+    "/ready": 503
+  },
+  "stopped": {
+    "backend": true,
+    "fastapi": true
+  },
+  "sha256_after": {
+    "dummy_regressor": "ce5b6dbcdccfb6d7f614fc808fa6431cf5879846e800e851a386c30b8443d848",
+    "linear_regression": "a4e61dce426a26b899b65cdffaa110fc5a65db50192b3b86074b9fc9bab8b0d9",
+    "random_forest": "5c4722875947d5c3846b01c9ec8430a386bcee50b871050bf4802f6448ea88ab",
+    "catboost": "599e80875b355e80a6b8bdaf809de4bf066e992eb69cbfab03c4167e3e497da6"
+  }
+}

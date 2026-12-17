@@ -6,7 +6,27 @@
 
 Подготовлены структура репозитория и списки зависимостей для Python 3.12.10. В локальном окружении Windows пройдены базовые проверки NumPy, LinearRegression и CatBoostRegressor.
 
-Завершён этап 8. Сервис FastAPI возвращает прогнозы четырёх сохранённых моделей и аналитику. Основная модель CatBoost выбрана по минимальной MAE на Validation и сохранила лидерство на 38 365 строках Test. Следующий этап — ASP.NET Core Web API. Веб-интерфейс, контейнеризация и CI пока не реализованы.
+Завершён этап 9. ASP.NET Core Web API на .NET 8 получает прогнозы четырёх моделей и аналитику из FastAPI. Основная модель CatBoost выбрана по минимальной MAE на Validation и сохранила лидерство на 38 365 строках Test. История прогнозов пока хранится в памяти. Постоянное хранилище, React, контейнеризация и CI не реализованы.
+
+## Локальный запуск ASP.NET Core Web API
+
+Запустите FastAPI по инструкции ниже и дождитесь готовности на порту 8000. Во втором окне PowerShell из корня проекта выполните
+
+```powershell
+$env:TEMP = $env:TMP = Join-Path $PWD '.tmp'
+$env:DOTNET_CLI_HOME = Join-Path $PWD '.tmp/dotnet'
+$env:NUGET_PACKAGES = Join-Path $PWD '.tmp/packages'
+$env:NUGET_HTTP_CACHE_PATH = Join-Path $PWD '.tmp/http'
+dotnet build MLPricePredictor.sln
+dotnet test MLPricePredictor.sln --no-build
+dotnet run --project backend/MLPricePredictor.Api --launch-profile MLPricePredictor.Api
+```
+
+Для запуска через Visual Studio 2022 откройте [MLPricePredictor.sln](MLPricePredictor.sln), назначьте MLPricePredictor.Api запускаемым проектом, выберите одноимённый профиль и нажмите F5. [Swagger .NET](http://127.0.0.1:5000/swagger/index.html) доступен в Development. [Health](http://127.0.0.1:5000/health) проверяет процесс .NET, [ready](http://127.0.0.1:5000/ready) также проверяет FastAPI.
+
+Методы прогнозирования и аналитики используют те же пути и snake_case, что и Python-сервис. Дополнительно доступны `GET /api/v1/history` и `GET /api/v1/history/{id}`. По умолчанию сохраняется до 1 000 автомобилей, при перезапуске история теряется. Доступ из браузера разрешён для http://localhost:5173.
+
+Все 23 xUnit-теста работают без внешнего сервера. При [реальной проверке](docs/backend_api_report.json) все 24 прогноза по шести примерам совпали с отчётом в пределах допуска. Подробности и примеры JSON приведены в [документации .NET API](docs/backend-api.md).
 
 ## Локальный запуск FastAPI
 
@@ -221,7 +241,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 
 Подготовка моделей и обработка запросов разделены. Модули Python готовят исторические данные, обучают и сравнивают модели. FastAPI использует готовые артефакты и отчёты.
 
-Веб-интерфейс на React и TypeScript будет передавать характеристики автомобиля в ASP.NET Core Web API на C# и .NET 8. Этот API будет обращаться к FastAPI за прогнозом и возвращать результат интерфейсу.
+Будущий веб-интерфейс на React и TypeScript будет передавать характеристики автомобиля в ASP.NET Core Web API. Этот API обращается к FastAPI через типизированный HttpClient, проверяет ответ, сохраняет результат в памяти и возвращает его клиенту.
 
 Для контейнеризации на удалённом сервере запланированы Docker и Docker Compose, для автоматических проверок — GitHub Actions.
 

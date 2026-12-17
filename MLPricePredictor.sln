@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "backend", "backend", "{1681BEE7-EC2B-4EE2-88FB-788814350243}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MLPricePredictor.Api", "backend\MLPricePredictor.Api\MLPricePredictor.Api.csproj", "{20A5266D-F725-4032-9344-9490039AD7F1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MLPricePredictor.Application", "backend\MLPricePredictor.Application\MLPricePredictor.Application.csproj", "{401F0037-3BDF-48D1-AC2F-72CF56889B2D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MLPricePredictor.Infrastructure", "backend\MLPricePredictor.Infrastructure\MLPricePredictor.Infrastructure.csproj", "{FFFEB10B-F8E4-4799-8E54-A7DA31334A67}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{3802B4A2-37BD-4580-AE80-3B371310C21C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MLPricePredictor.Api.Tests", "tests\MLPricePredictor.Api.Tests\MLPricePredictor.Api.Tests.csproj", "{B9CA29B0-F421-474F-A47C-2583E9B62D1A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{20A5266D-F725-4032-9344-9490039AD7F1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{20A5266D-F725-4032-9344-9490039AD7F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{20A5266D-F725-4032-9344-9490039AD7F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{20A5266D-F725-4032-9344-9490039AD7F1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{401F0037-3BDF-48D1-AC2F-72CF56889B2D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{401F0037-3BDF-48D1-AC2F-72CF56889B2D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{401F0037-3BDF-48D1-AC2F-72CF56889B2D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{401F0037-3BDF-48D1-AC2F-72CF56889B2D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FFFEB10B-F8E4-4799-8E54-A7DA31334A67}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FFFEB10B-F8E4-4799-8E54-A7DA31334A67}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FFFEB10B-F8E4-4799-8E54-A7DA31334A67}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FFFEB10B-F8E4-4799-8E54-A7DA31334A67}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B9CA29B0-F421-474F-A47C-2583E9B62D1A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B9CA29B0-F421-474F-A47C-2583E9B62D1A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B9CA29B0-F421-474F-A47C-2583E9B62D1A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B9CA29B0-F421-474F-A47C-2583E9B62D1A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{20A5266D-F725-4032-9344-9490039AD7F1} = {1681BEE7-EC2B-4EE2-88FB-788814350243}
+		{401F0037-3BDF-48D1-AC2F-72CF56889B2D} = {1681BEE7-EC2B-4EE2-88FB-788814350243}
+		{FFFEB10B-F8E4-4799-8E54-A7DA31334A67} = {1681BEE7-EC2B-4EE2-88FB-788814350243}
+		{B9CA29B0-F421-474F-A47C-2583E9B62D1A} = {3802B4A2-37BD-4580-AE80-3B371310C21C}
+	EndGlobalSection
+EndGlobal
