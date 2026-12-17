@@ -7,7 +7,7 @@ RUN dotnet restore MLPricePredictor.Api/MLPricePredictor.Api.csproj
 COPY backend/ ./
 RUN dotnet publish MLPricePredictor.Api/MLPricePredictor.Api.csproj -c Release --no-restore -o /publish -p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-noble
 RUN apt-get update --error-on=any \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends curl \

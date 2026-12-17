@@ -15,8 +15,8 @@
 
 | Образ | Сборка и выполнение |
 |---|---|
-| [ml](../deploy/ml.Dockerfile) | Python 3.12 slim на Debian Bookworm, libgomp1, пользователь с UID 10001, один процесс Uvicorn, порт 8000. При завершении SIGTERM передаётся непосредственно Uvicorn. |
-| [backend](../deploy/backend.Dockerfile) | SDK .NET 8 восстанавливает три проекта и публикует API в Release. На исполнение передаются результат публикации, ASP.NET Runtime 8 и curl для проверок. Пользователь app, порт 8080. |
+| [ml](../deploy/ml.Dockerfile) | Python 3.12 slim на Debian 13 Trixie, libgomp1, пользователь с UID 10001, один процесс Uvicorn, порт 8000. При завершении SIGTERM передаётся непосредственно Uvicorn. |
+| [backend](../deploy/backend.Dockerfile) | SDK .NET 8 на Debian Bookworm публикует API в Release. Приложение выполняется в ASP.NET Runtime 8 на Ubuntu 24.04 Noble. Для проверок используется curl. Пользователь app, порт 8080. |
 | [frontend](../deploy/frontend.Dockerfile) | Node.js 24 выполняет npm ci по lock-файлу версии 3 и npm run build. В Nginx stable-alpine переносятся только dist и конфигурация. Пользователь nginx, порт 8080, мягкая остановка SIGQUIT. |
 
 Все образы собираются с контекстом корня репозитория. [Список разрешённых файлов](../.dockerignore) исключает модели, CSV, секреты и локальные артефакты. Сборка React требует исходников и тестов TypeScript, package.json, package-lock.json, требований Python, проектов API и xUnit, а также отчётов data_quality, dataset_split, linear_regression, random_forest, catboost и model_comparison из docs. Эти данные читает Vite для раздела «Как это работает». Vite не запускается на сервере.
