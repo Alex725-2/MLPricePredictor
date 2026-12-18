@@ -48,6 +48,7 @@ def compare(row, ref):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", default="deploy/.env")
+    parser.add_argument("--revision", help="Полный SHA для релиза без каталога .git")
     parser.add_argument("--digests", help="Файл compose.digests.json из артефакта CI")
     parser.add_argument("--check-limits", action="store_true", help="Нагрузочная проверка 413 и 429")
     args = parser.parse_args()
@@ -61,7 +62,8 @@ def main():
     manifest = (ROOT / "deploy/models.json").read_text(encoding="utf-8")
     print(run(*dc, "exec", "-T", "ml", "python", "-c", VERIFY, data=manifest))
     ids = []
-    sha = run("git", "rev-parse", "HEAD")
+    sha = args.revision or run("git", "rev-parse", "HEAD")
+    require(re.fullmatch("[0-9a-f]{40}", sha), "Неверный SHA релиза")
     for name in ("ml", "backend", "frontend"):
         cid = run(*dc, "ps", "-q", name)
         require(bool(cid), f"Нет контейнера {name}")
