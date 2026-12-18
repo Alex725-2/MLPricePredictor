@@ -1,18 +1,23 @@
-import {useEffect,useRef,useState} from 'react'
+import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {NavLink,Route,Routes,useLocation,Link} from 'react-router-dom'
 import {LayoutDashboard,CarFront,Layers3,History,ChartNoAxesColumn,Database,SlidersHorizontal,ChartSpline,ChartScatter,Network,Menu,Sun,Moon,ArrowUpRight,PanelLeft,Code2} from 'lucide-react'
 import {request,github} from './api'
-import {X,BookOpen} from 'lucide-react'
+import {X,BookOpen,Activity} from 'lucide-react'
 import {Guide} from './Guide'
 import './guide.css'
 import {Overview,Architecture} from './Overview'
 import {Compare,Dataset,Importance,Training,Errors} from './Analysis'
 import {Predict,HistoryPage} from './Predict'
 
+const ProfilingPage=lazy(()=>import('./Profiling'))
+function Profiling(){
+ return <Suspense fallback={<p role="status">Загрузка страницы…</p>}><ProfilingPage/></Suspense>
+}
+
 const groups=[
  {name:'Рабочая область',links:[['/','Обзор',LayoutDashboard,Overview],['/predict','Прогноз цены',CarFront,Predict],['/batch','Пакетный прогноз',Layers3,()=> <Predict batch/>],['/history','История прогнозов',History,HistoryPage]]},
  {name:'Аналитика',links:[['/models','Сравнение моделей',ChartNoAxesColumn,Compare],['/dataset','Данные',Database,Dataset],['/importance','Важность признаков',SlidersHorizontal,Importance],['/training','Обучение',ChartSpline,Training],['/errors','Анализ ошибок',ChartScatter,Errors]]},
- {name:'Проект',links:[['/guide','Как это работает',BookOpen,Guide],['/architecture','Архитектура',Network,Architecture]]}
+ {name:'Проект',links:[['/guide','Как это работает',BookOpen,Guide],['/architecture','Архитектура',Network,Architecture],['/profiling','Профилирование и оптимизация',Activity,Profiling]]}
 ] as const
 const pages=groups.flatMap(g=>[...g.links])
 function Services(){

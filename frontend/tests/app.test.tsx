@@ -42,6 +42,42 @@ beforeEach(()=>{
 })
 afterEach(()=>{cleanup();vi.unstubAllGlobals();fetchMock.mockReset()})
 const posts=()=>fetchMock.mock.calls.filter(([,opt])=>opt?.method==='POST')
+describe('Профилирование и оптимизация',()=>{
+ it('открывается из меню и показывает результаты двух разных экспериментов',async()=>{
+  visit('/architecture')
+  const name='Профилирование и оптимизация'
+  const link=screen.getByRole('link',{name})
+  expect(link).toHaveAttribute('href','/profiling')
+  await userEvent.click(link)
+  expect(link).toHaveAttribute('aria-current','page')
+  expect(screen.getByRole('heading',{name,level:1})).toBeInTheDocument()
+  await screen.findByText('87,8%',{}, {timeout:5000})
+  for(const value of ['78,2%','20,40 МиБ','768 МиБ','575,78 МиБ','48/48','103/103','Без увеличения тарифа VPS',
+    '144,61 МиБ','17,61 МиБ','80,53 МиБ','17,55 МиБ']){
+   expect(screen.getByText(value)).toBeVisible()
+  }
+  await userEvent.click(screen.getByRole('link',{name:'Архитектура'}))
+  expect(screen.queryByText('87,8%')).not.toBeInTheDocument()
+ })
+ it('открывается по адресу, переключает замеры и ссылается на файлы проекта',async()=>{
+  visit('/profiling')
+  expect(await screen.findByText(/memory.current · 440,41/)).toBeVisible()
+  expect(screen.getByText(/Файлы · file · 149,16/)).toBeVisible()
+  const second=screen.getByRole('button',{name:'Второй замер'})
+  await userEvent.click(second)
+  expect(second).toHaveAttribute('aria-pressed','true')
+  expect(screen.getByText(/memory.current · 396,66/)).toBeVisible()
+  expect(screen.getByText(/Файлы · file · 105,41/)).toBeVisible()
+  expect(screen.getByText(/Процессы · anon · 285,36/)).toBeVisible()
+  const links=document.querySelectorAll<HTMLAnchorElement>('.profiling a')
+  expect(links).toHaveLength(8)
+  for(const a of links){
+   expect(a.href).toMatch(/^https:\/\/github\.com\/Alex725-2\/MLPricePredictor(\/|$)/)
+   if(a.href.includes('/blob/'))expect(existsSync('../'+a.pathname.split('/').slice(5).join('/'))).toBe(true)
+  }
+  expect(fetchMock.mock.calls.every(([url])=>['/health','/ready'].includes(url))).toBe(true)
+ })
+})
 describe('Руководство',()=>{
  it('открывает главы из меню и ведёт к существующим файлам проекта',async()=>{
   visit('/architecture')
