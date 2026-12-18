@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import uuid
 
 ROOT = Path.home() / "mlpricepredictor-vps"
@@ -20,10 +21,12 @@ def require(ok, message):
         raise RuntimeError(message)
 
 
-def run(*cmd, cwd=None, capture=False):
+def run(*cmd, cwd=None, capture=False, deadline=None):
     print("+", *cmd)
+    timeout = None if deadline is None else deadline - time.monotonic()
+    require(timeout is None or timeout > 0, "Истекло время проверки допуска")
     result = subprocess.run(cmd, cwd=cwd, check=True, text=True, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE if capture else None)
+                            stdout=subprocess.PIPE if capture else None, timeout=timeout)
     if capture:
         return result.stdout.strip()
 
@@ -102,6 +105,30 @@ def validate_profile(services, selected="fornex"):
     require(services["backend"]["environment"]["History__Capacity"] == "200", "Размер истории")
 
 
+def metrics(stage):
+    fields = {
+        "meminfo": ("MemAvailable", "MemFree", "Cached", "AnonPages", "Dirty", "Writeback", "SwapFree"),
+        "self/status": ("VmRSS", "VmHWM", "RssAnon"),
+        "vmstat": ("pswpin", "pswpout", "oom_kill"),
+    }
+    values = []
+    for source, keys in fields.items():
+        try:
+            rows = Path("/proc", source).read_text().splitlines()
+            data = {parts[0].rstrip(":"): parts[1] for row in rows if len(parts := row.split()) >= 2}
+            for key in keys:
+                if key in data:
+                    value = int(data[key])
+                    values.append(f"{key}={value}" if source == "vmstat" else f"{key}={value / 1024:.2f}МиБ")
+        except (OSError, ValueError):
+            values.append(f"{source} недоступно")
+    try:
+        values.append("PSI " + " | ".join(Path("/proc/pressure/memory").read_text().splitlines()))
+    except OSError:
+        values.append("PSI недоступно")
+    print(f"[{stage}]", *values)
+
+
 def host_memory():
     values = {k.rstrip(":"): int(v) // 1024 for k, v, *_ in
               (line.split() for line in Path("/proc/meminfo").read_text().splitlines())}
@@ -117,18 +144,22 @@ def cgroup(pid):
     return path
 
 
-def containers(release):
-    ids = dc(release, "ps", "-a", "-q", capture=True).split()
+def containers(release, *, deadline=None):
+    ids = dc(release, "ps", "-a", "-q", capture=True, deadline=deadline).split()
     if not ids:
         return {}
     result = {}
-    for item in json.loads(run("docker", "inspect", *ids, capture=True)):
+    for item in json.loads(run("docker", "inspect", *ids, capture=True, deadline=deadline)):
         labels = item["Config"]["Labels"]
         name = labels["com.docker.compose.service"]
         require(labels["com.docker.compose.project"] == os.environ["COMPOSE_PROJECT_NAME"]
                 and name in LIMITS and name not in result, "Неожиданный контейнер")
         result[name] = item
     return result
+
+
+class MemoryShortage(RuntimeError):
+    """Только нехватка памяти допускает повторный замер."""
 
 
 def enforce(available, swap_free, credit, disk, minimum, port_ok, profile="fornex"):
@@ -142,22 +173,52 @@ def enforce(available, swap_free, credit, disk, minimum, port_ok, profile="forne
         errors.append(f"диск {disk:.2f} ГиБ, нужно {minimum} ГиБ")
     if not port_ok:
         errors.append(f"порт {PORT} занят посторонним слушателем")
-    require(not errors, "Запуск заблокирован. " + ". ".join(errors))
+    if errors:
+        error = RuntimeError if disk < minimum or not port_ok else MemoryShortage
+        raise error("Запуск заблокирован. " + ". ".join(errors))
 
 
-def admission(release=None, before_pull=False, profile="fornex"):
+def admission(release=None, before_pull=False, profile="fornex", *, stabilize=False):
+    stage = "подготовка" if release is None else ("pull" if before_pull else "запуск")
+    metrics(f"Допуск: {stage}")
+    if not stabilize:
+        return check_resources(release, before_pull, profile)
+
+    deadline = time.monotonic() + 30
+    consecutive = 0
+    while True:
+        try:
+            check_resources(release, before_pull, profile, deadline=deadline)
+        except MemoryShortage as error:
+            print(error)
+            consecutive = 0
+        else:
+            consecutive += 1
+        print(f"[{stage}] Последовательных успешных замеров: {consecutive}/3")
+        remaining = deadline - time.monotonic()
+        if consecutive == 3 and remaining >= 0:
+            return
+        if remaining < 2:
+            break
+        time.sleep(2)
+        if time.monotonic() > deadline:
+            break
+    raise MemoryShortage(f"[{stage}] RAM не стабилизировалась в пределах 30 секунд")
+
+
+def check_resources(release, before_pull, profile, *, deadline=None):
     if release is not None:
         profile = release_profile(release)
     limits = limits_for(profile)
     require("memory" in Path("/sys/fs/cgroup/cgroup.controllers").read_text().split(), "Нужна cgroup v2 с учётом памяти")
-    storage = Path(run("docker", "info", "--format", "{{.DockerRootDir}}", capture=True))
+    storage = Path(run("docker", "info", "--format", "{{.DockerRootDir}}", capture=True, deadline=deadline))
     paths = [ROOT if ROOT.exists() else ROOT.parent, storage]
     if Path("/var/lib/containerd").exists():
         paths.append(Path("/var/lib/containerd"))
     disk = min(shutil.disk_usage(p).free for p in paths) / 2**30
     credit = 0
     own = False
-    existing = containers(release) if release is not None else {}
+    existing = containers(release, deadline=deadline) if release is not None else {}
     for name, item in existing.items():
         if not item["State"]["Running"]:
             continue
@@ -167,7 +228,7 @@ def admission(release=None, before_pull=False, profile="fornex"):
         if name == "frontend":
             own = item["NetworkSettings"]["Ports"].get("8080/tcp") == [
                 {"HostIp": "127.0.0.1", "HostPort": str(PORT)}]
-    listeners = run("ss", "-Hltn", f"sport = :{PORT}", capture=True).splitlines()
+    listeners = run("ss", "-Hltn", f"sport = :{PORT}", capture=True, deadline=deadline).splitlines()
     port_ok = not listeners or (own and len(listeners) == 1 and listeners[0].split()[3] == f"127.0.0.1:{PORT}")
     print(f"Диск {disk:.2f} ГиБ, свой anon {credit} МиБ, порт {PORT} допустим={port_ok}")
     enforce(*host_memory(), credit, disk, 10 if before_pull else 5, port_ok, profile)
@@ -246,9 +307,39 @@ def save(state):
     temp.replace(STATE)
 
 
+def stream_digest(source, size, destination=None):
+    require(type(size) is int and size >= 0, "Неверный размер файла")
+    digest = hashlib.sha256()
+    remaining = size
+    while remaining:
+        block = source.read(min(MIB, remaining))
+        require(block, "Передача прервана")
+        if destination is not None:
+            require(destination.write(block) == len(block), "Неполная запись")
+        digest.update(block)
+        remaining -= len(block)
+        del block
+    return digest.hexdigest()
+
+
 def matches(path, size, digest):
-    return (not path.is_symlink() and path.is_file() and path.stat().st_size == size
-            and hashlib.sha256(path.read_bytes()).hexdigest() == digest)
+    if path.is_symlink() or not path.is_file() or path.stat().st_size != size:
+        return False
+    with path.open("rb") as source:
+        return stream_digest(source, size) == digest and not source.read(1)
+
+
+def receive_file(source, target, size, digest):
+    temp = target.with_name(uuid.uuid4().hex + ".part")
+    output = temp.open("xb")
+    try:
+        with output:
+            actual = stream_digest(source, size, output)
+        require(actual == digest, f"Неверная SHA-256: {target.name}")
+        require(not target.is_symlink() and not target.exists(), "Занятый путь файла")
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def same_release(current, request):
@@ -262,8 +353,10 @@ def same_release(current, request):
 def receive(request):
     release = ROOT / (request["revision"] + "-" + uuid.uuid4().hex)
     release.mkdir()
+    metrics("Начало подготовки релиза")
     print("Релиз", release)
     cache = ROOT / "objects"
+    require(not cache.is_symlink(), "Ссылка вместо кэша")
     cache.mkdir(exist_ok=True)
     for name, (size, digest) in request["files"].items():
         target = release / name
@@ -271,23 +364,29 @@ def receive(request):
                 and ".." not in Path(name).parts, name)
         target.parent.mkdir(exist_ok=True)
         model = name.startswith("models/")
+        require(re.fullmatch("[0-9a-f]{64}", digest), "Неверный формат SHA-256")
+        if model:
+            metrics(f"До проверки {name}")
         obj = cache / digest
         if model and matches(obj, size, digest):
             print("Повторное использование", name)
             os.link(obj, target)
         else:
             print(request["nonce"] + " SEND " + name, flush=True)
-            data = sys.stdin.buffer.read(size)
-            require(len(data) == size, "Передача прервана")
-            target.write_bytes(data)
+            receive_file(sys.stdin.buffer, target, size, digest)
             if model:
                 target.chmod(0o444)
                 require(matches(target, size, digest), name)
                 temp = cache / uuid.uuid4().hex
                 os.link(target, temp)
-                temp.replace(obj)
+                try:
+                    temp.replace(obj)
+                finally:
+                    temp.unlink(missing_ok=True)
         require(matches(target, size, digest), name)
         print("SHA-256 OK", name, digest)
+        if model:
+            metrics(f"После проверки {name}")
     (release / "models").chmod(0o555)
     env = (release / "deploy/.env.example").read_text()
     env = re.sub(r"(?m)^FRONTEND_PORT=.*$", f"FRONTEND_PORT={request['port']}", env)
@@ -299,12 +398,13 @@ def receive(request):
     request["files"]["deploy/.env"] = [len(env_bytes), hashlib.sha256(env_bytes).hexdigest()]
     manifest = {"profile": request["profile"], "files": request["files"]}
     (release / "manifest.json").write_text(json.dumps(manifest))
+    metrics("Релиз подготовлен")
     return release.name
 
 
-def dc(release, *args, capture=False):
+def dc(release, *args, capture=False, deadline=None):
     return run("docker", "compose", "--env-file", "deploy/.env", "-f", "deploy/compose.ghcr.yaml",
-               "-f", profile_path(release_profile(release)), "-f", LOCK, *args, cwd=release, capture=capture)
+               "-f", profile_path(release_profile(release)), "-f", LOCK, *args, cwd=release, capture=capture, deadline=deadline)
 
 
 def preflight(release, pull=False):
@@ -313,6 +413,9 @@ def preflight(release, pull=False):
     print("Проверка релиза", release.name, profile, budget_for(profile), "МиБ")
     for name, spec in manifest["files"].items():
         require(matches(release / name, *spec), name)
+        if name.startswith("models/"):
+            metrics(f"Повторная проверка {name}")
+    metrics("До проверки Compose")
     validate_override(json.loads((release / profile_path(profile)).read_bytes()), profile)
     dc(release, "config", "--quiet")
     config = json.loads(dc(release, "config", "--format", "json", capture=True))
@@ -324,9 +427,11 @@ def preflight(release, pull=False):
     port, = services["frontend"]["ports"]
     require(port["host_ip"] == "127.0.0.1" and int(port["published"]) == PORT and port["target"] == 8080
             and not services["ml"].get("ports") and not services["backend"].get("ports"), "Публикация портов")
+    metrics("Compose проверен")
     if pull:
-        admission(release, before_pull=True)
+        admission(release, before_pull=True, stabilize=True)
         dc(release, "pull")
+        metrics("После pull")
     for service, entry in images.items():
         image = entry["image"]
         require(config["services"][service]["image"] == image, image)
@@ -337,8 +442,10 @@ def preflight(release, pull=False):
 
 def start(release):
     try:
+        print("[Запуск контейнеров]")
         dc(release, "up", "-d", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "300")
         report(release)
+        metrics("До функциональной проверки")
         run("python3", "-IB", "scripts/verify_linux.py", "--revision", release.name[:40],
             "--profile", profile_path(release_profile(release)), "--digests", LOCK, cwd=release)
     except BaseException:
@@ -348,10 +455,14 @@ def start(release):
             print("Диагностика сбоя", error)
         raise
     report(release)
+    metrics("После функциональной проверки")
 
 
-def switch(state, candidate):
-    admission(ROOT / candidate)
+def switch(state, candidate, *, deploy=False):
+    if deploy:
+        admission(ROOT / candidate, stabilize=True)
+    else:
+        admission(ROOT / candidate)
     old = state.get("current")
     state["pending"] = candidate
     save(state)
@@ -385,7 +496,7 @@ def manage(request):
     new = not ROOT.exists()
     if new:
         require(action == "deploy", "Нет установки")
-        admission(before_pull=True, profile=request["profile"])
+        admission(before_pull=True, profile=request["profile"], stabilize=True)
         ROOT.mkdir()
     require(not ROOT.is_symlink() and ROOT.stat().st_uid == os.getuid()
             and ROOT.stat().st_mode & 0o077 == 0, "Нужен собственный закрытый каталог")
@@ -429,13 +540,13 @@ def manage(request):
             if current:
                 preflight(ROOT / current)
             elif not new:
-                admission(before_pull=True, profile=request["profile"])
+                admission(before_pull=True, profile=request["profile"], stabilize=True)
             if same_release(current, request):
                 candidate = current
             else:
                 candidate = receive(request)
             preflight(ROOT / candidate, pull=True)
-        switch(state, candidate)
+        switch(state, candidate, deploy=action == "deploy")
 
 
 def main():

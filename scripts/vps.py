@@ -1,5 +1,6 @@
 """Подготовка проверенного набора файлов и обмен с VPS через OpenSSH."""
 import argparse
+from dataclasses import dataclass
 import hashlib
 import json
 import logging
@@ -24,6 +25,31 @@ NAMES = {"car_price_model.cbm", "catboost_metadata.json", "dummy_regressor.jobli
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+@dataclass(frozen=True)
+class Model:
+    path: Path
+    size: int
+    digest: str
+
+
+def file_spec(data):
+    if isinstance(data, Model):
+        return [data.size, data.digest]
+    return [len(data), hashlib.sha256(data).hexdigest()]
+
+
+def send_file(data, output):
+    if isinstance(data, Model):
+        path = data.path
+        require(path.resolve() == Path.cwd() / path and not path.is_symlink(), "Изменился путь модели")
+        with path.open("rb") as source:
+            digest = policy.stream_digest(source, data.size, output)
+            require(digest == data.digest and not source.read(1), f"Модель изменилась: {path}")
+    else:
+        output.write(data)
+    output.flush()
 
 
 def prepare(args):
@@ -58,10 +84,9 @@ def prepare(args):
         path = Path("models") / item["name"]
         require(item["path"] == path.as_posix() and path.resolve() == Path.cwd() / path,
                 "Недопустимый путь модели")
-        data = path.read_bytes()
-        require(len(data) == item["bytes"] and hashlib.sha256(data).hexdigest() == item["sha256"],
-                f"Неверная модель {path}")
-        files[item["path"]] = data
+        model = Model(path, item["bytes"], item["sha256"])
+        require(policy.matches(path, model.size, model.digest), f"Неверная модель {path}")
+        files[item["path"]] = model
     return files
 
 
@@ -77,7 +102,7 @@ def remote(args, files):
     cmd += [args.target, f"""python3 -IBu -c 'import base64,zlib;exec(zlib.decompress(base64.b64decode("{code}")))'"""]
     nonce = uuid.uuid4().hex
     header = dict(profile=args.profile, nonce=nonce, action=args.action, revision=args.revision, port=args.frontend,
-                  files={k: [len(v), hashlib.sha256(v).hexdigest()] for k, v in files.items()})
+                  files={k: file_spec(v) for k, v in files.items()})
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT) as proc:
         proc.stdin.write(json.dumps(header).encode() + b"\n")
@@ -90,8 +115,7 @@ def remote(args, files):
                 done = True
             if line.startswith(nonce + " SEND "):
                 key = line.split(" ", 2)[2]
-                proc.stdin.write(files.pop(key))
-                proc.stdin.flush()
+                send_file(files.pop(key), proc.stdin)
         require(proc.wait() == 0 and done, f"SSH завершился с кодом {proc.returncode}")
 
 
@@ -119,7 +143,7 @@ def main():
             require(args.frontend == 18081, "Для Fornex требуется порт 18081")
         files = prepare(args) if args.action in ("deploy", "check") else {}
         for key, data in files.items():
-            logging.info("%s %d %s", key, len(data), hashlib.sha256(data).hexdigest())
+            logging.info("%s %d %s", key, *file_spec(data))
         if files:
             logging.info("%s %s", args.revision, files["deploy/compose.digests.json"].decode())
         if args.action != "check":
