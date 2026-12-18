@@ -6,7 +6,7 @@ param(
     [ValidateRange(1,65535)][int]$Port = 22,
     [string]$IdentityFile,
     [ValidateRange(1024,65535)][int]$FrontendPort = 18081,
-    [ValidateSet('fornex')][string]$Profile = 'fornex',
+    [ValidateSet('fornex','fornex-compact')][string]$Profile = 'fornex',
     [string]$Revision = '586081f0ffb5029b46c281b90fb9bd4c61a97093',
     [string]$Digests = 'deploy/586081f.digests.txt'
 )

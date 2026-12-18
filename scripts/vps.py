@@ -11,6 +11,11 @@ import uuid
 import zlib
 from base64 import b64encode
 
+if __package__:
+    from . import vps_remote as policy
+else:
+    import vps_remote as policy
+
 SERVICES = ("ml", "backend", "frontend")
 NAMES = {"car_price_model.cbm", "catboost_metadata.json", "dummy_regressor.joblib",
          "linear_regression.joblib", "random_forest.joblib"}
@@ -42,13 +47,9 @@ def prepare(args):
     files = {path: subprocess.check_output(["git", "show", sha + ":" + path])
              for path in ("deploy/models.json", "deploy/compose.ghcr.yaml",
                           "docs/model_comparison_report.json", "deploy/.env.example")}
-    profile = "deploy/compose.fornex.json"
+    profile = policy.profile_path(args.profile)
     files[profile] = Path(profile).read_bytes()
-    if __package__:
-        from .vps_remote import validate_override
-    else:
-        from vps_remote import validate_override
-    validate_override(json.loads(files[profile]))
+    policy.validate_override(json.loads(files[profile]), args.profile)
     files["scripts/verify_linux.py"] = Path("scripts/verify_linux.py").read_bytes()
     files["deploy/compose.digests.json"] = json.dumps(lock).encode()
     models = json.loads(files["deploy/models.json"])["files"]
@@ -99,7 +100,7 @@ def main():
     parser.add_argument("action", choices="check diagnose deploy rollback status logs stop".split())
     parser.add_argument("--target", default="")
     parser.add_argument("--port", type=int, required=True)
-    parser.add_argument("--profile", choices=["fornex"], default="fornex")
+    parser.add_argument("--profile", choices=tuple(policy.PROFILES), default="fornex")
     parser.add_argument("--frontend", type=int, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--digests", required=True)
@@ -113,7 +114,7 @@ def main():
     try:
         logging.info("%s %s %s", log, args.action, args.target)
         require(sys.version_info[:3] == (3, 12, 10), "Нужен Python 3.12.10")
-        logging.info("Профиль %s, TCP %s", args.profile, args.frontend)
+        logging.info("Запрошен профиль %s, %d МиБ, TCP %s", args.profile, policy.budget_for(args.profile), args.frontend)
         if args.action in ("deploy", "check"):
             require(args.frontend == 18081, "Для Fornex требуется порт 18081")
         files = prepare(args) if args.action in ("deploy", "check") else {}

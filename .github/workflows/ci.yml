@@ -108,12 +108,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Проверка конфигураций Compose и профиля Fornex без запуска сервисов
+      - name: Проверка конфигураций Compose и обоих профилей Fornex без запуска сервисов
         run: |
           export MODEL_DIR="$(mktemp -d)"
           docker compose -f deploy/compose.yaml config --quiet
           docker compose -f deploy/compose.ghcr.yaml config --quiet
-          python3 scripts/ci/check_compose.py
+          python3 -m scripts.ci.check_compose
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:

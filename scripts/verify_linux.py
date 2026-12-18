@@ -84,12 +84,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", default="deploy/.env")
     parser.add_argument("--revision", help="Полный SHA для релиза без каталога .git")
-    parser.add_argument("--profile", help="Файл ограничений Compose для VPS с cgroup v2")
+    parser.add_argument("--profile", choices=["deploy/compose.fornex.json", "deploy/compose.fornex-compact.json"],
+                        help="Файл ограничений Compose из проверенного релиза")
     parser.add_argument("--digests", help="Файл compose.digests.json из артефакта CI")
     parser.add_argument("--check-limits", action="store_true", help="Нагрузочная проверка 413 и 429")
     args = parser.parse_args()
     dc = ["docker", "compose", "--env-file", args.env_file, "-f", "deploy/compose.ghcr.yaml"]
     if args.profile:
+        release = ROOT / "manifest.json"
+        if release.exists():
+            selected = json.loads(release.read_bytes()).get("profile", "fornex")
+            require(args.profile == f"deploy/compose.{selected}.json", "Профиль не соответствует релизу")
+        print("Проверка с профилем", args.profile)
         dc += ["-f", args.profile]
     if args.digests:
         dc += ["-f", args.digests]

@@ -38,13 +38,11 @@ def check(source, release):
 
 if __name__ == "__main__":
     check(config("compose.yaml"), config("compose.ghcr.yaml"))
-    profile = "deploy/compose.fornex.json"
-    expected = json.loads(Path(profile).read_text())["services"]
-    merged = config("compose.ghcr.yaml", "-f", profile)["services"]
-    for service, limits in expected.items():
-        for key in ("mem_limit", "memswap_limit", "cpus"):
-            if float(merged[service][key]) != limits[key]:
-                raise ValueError(f"{service}: {key}")
-        for key, value in limits.get("environment", {}).items():
-            if merged[service]["environment"].get(key) != value:
-                raise ValueError(f"{service}: {key}")
+    from scripts import vps_remote as policy
+
+    for name in policy.PROFILES:
+        profile = policy.profile_path(name)
+        policy.validate_override(json.loads(Path(profile).read_bytes()), name)
+        merged = config("compose.ghcr.yaml", "-f", profile)
+        policy.validate_profile(merged["services"], name)
+        print(name, policy.budget_for(name), "МиБ")

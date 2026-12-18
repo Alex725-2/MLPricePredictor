@@ -34,10 +34,51 @@ LIMITS = {"ml": (768, 0.75), "backend": (192, 0.25), "frontend": (64, 0.10)}
 PORT = 18081
 
 
-def validate_override(profile):
-    require(set(profile) == {"services"}, "Лишние разделы профиля Fornex")
+PROFILES = {"fornex": LIMITS, "fornex-compact": {**LIMITS, "ml": (512, 0.75)}}
+RESERVE = 512
+SWAP_MIN = 1024
+
+
+def limits_for(profile):
+    require(isinstance(profile, str) and profile in PROFILES, "Неизвестный профиль Fornex")
+    return PROFILES[profile]
+
+
+def profile_path(profile):
+    limits_for(profile)
+    return f"deploy/compose.{profile}.json"
+
+
+def budget_for(profile):
+    return sum(memory for memory, _ in limits_for(profile).values())
+
+
+def threshold(profile, swap_free):
+    return budget_for(profile) + (RESERVE if swap_free >= SWAP_MIN else 2 * RESERVE)
+
+
+def release_manifest(release):
+    data = json.loads((release / "manifest.json").read_bytes())
+    # Старые релизы хранили только таблицу файлов с исходным профилем.
+    if "profile" not in data and "files" not in data and PROFILE in data:
+        data = {"profile": "fornex", "files": data}
+    require(set(data) == {"profile", "files"}, "Неверный манифест релиза")
+    path = profile_path(data["profile"])
+    files = data["files"]
+    require(isinstance(files, dict) and LOCK in files and
+            {profile_path(p) for p in PROFILES}.intersection(files) == {path},
+            "Профиль не соответствует манифесту")
+    return data
+
+
+def release_profile(release):
+    return release_manifest(release)["profile"]
+
+
+def validate_override(profile, selected="fornex"):
+    require(isinstance(profile, dict) and set(profile) == {"services"}, "Лишние разделы профиля Fornex")
     services = profile["services"]
-    validate_profile(services)
+    validate_profile(services, selected)
     for name, svc in services.items():
         allowed = {"cpus", "mem_limit", "memswap_limit"}
         keys = {"ml": {"ML_THREADS", "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"},
@@ -48,12 +89,13 @@ def validate_override(profile):
                 f"Недопустимые параметры профиля {name}")
 
 
-def validate_profile(services):
-    require(set(services) == set(LIMITS), "Неверный состав профиля Fornex")
-    for name, (memory, cpu) in LIMITS.items():
+def validate_profile(services, selected="fornex"):
+    require(isinstance(services, dict) and set(services) == set(LIMITS), "Неверный состав профиля Fornex")
+    for name, (memory, cpu) in limits_for(selected).items():
         svc = services[name]
-        require(int(svc["mem_limit"]) == int(svc["memswap_limit"]) == memory * MIB
-                and float(svc["cpus"]) == cpu, f"Неверные ограничения {name}")
+        require(isinstance(svc, dict) and str(svc.get("mem_limit")) == str(memory * MIB)
+                and str(svc.get("memswap_limit")) == str(memory * MIB)
+                and str(svc.get("cpus")) == str(cpu), f"Неверные ограничения {name}")
     env = services["ml"]["environment"]
     require(all(env.get(k) == "1" for k in ("ML_THREADS", "OPENBLAS_NUM_THREADS",
                                            "OMP_NUM_THREADS", "MKL_NUM_THREADS")), "Потоки ML")
@@ -89,13 +131,13 @@ def containers(release):
     return result
 
 
-def enforce(available, swap_free, credit, disk, minimum, port_ok):
+def enforce(available, swap_free, credit, disk, minimum, port_ok, profile="fornex"):
     budget = available + credit
     errors = []
-    if available < 512 or budget < 1536:
-        errors.append(f"RAM {available} + {credit} МиБ своего стека, нужно 1536 и минимум 512 свободно")
-    if swap_free < 1024 and budget < 2048:
-        errors.append("нужно 1024 МиБ свободного Swap либо 2048 МиБ бюджета RAM")
+    needed = threshold(profile, swap_free)
+    if available < RESERVE or budget < needed:
+        errors.append(f"{profile}, Swap свободно {swap_free} МиБ, RAM {available} + {credit} МиБ "
+                      f"своего стека, нужно {needed} и минимум {RESERVE} свободно")
     if disk < minimum:
         errors.append(f"диск {disk:.2f} ГиБ, нужно {minimum} ГиБ")
     if not port_ok:
@@ -103,10 +145,13 @@ def enforce(available, swap_free, credit, disk, minimum, port_ok):
     require(not errors, "Запуск заблокирован. " + ". ".join(errors))
 
 
-def admission(release=None, before_pull=False):
+def admission(release=None, before_pull=False, profile="fornex"):
+    if release is not None:
+        profile = release_profile(release)
+    limits = limits_for(profile)
     require("memory" in Path("/sys/fs/cgroup/cgroup.controllers").read_text().split(), "Нужна cgroup v2 с учётом памяти")
     storage = Path(run("docker", "info", "--format", "{{.DockerRootDir}}", capture=True))
-    paths = [ROOT, storage]
+    paths = [ROOT if ROOT.exists() else ROOT.parent, storage]
     if Path("/var/lib/containerd").exists():
         paths.append(Path("/var/lib/containerd"))
     disk = min(shutil.disk_usage(p).free for p in paths) / 2**30
@@ -118,17 +163,26 @@ def admission(release=None, before_pull=False):
             continue
         group = cgroup(item["State"]["Pid"])
         stat = dict(row.split() for row in (group / "memory.stat").read_text().splitlines())
-        credit += min(int(stat["anon"]) // MIB, LIMITS[name][0])
+        credit += min(int(stat["anon"]) // MIB, limits[name][0])
         if name == "frontend":
             own = item["NetworkSettings"]["Ports"].get("8080/tcp") == [
                 {"HostIp": "127.0.0.1", "HostPort": str(PORT)}]
     listeners = run("ss", "-Hltn", f"sport = :{PORT}", capture=True).splitlines()
     port_ok = not listeners or (own and len(listeners) == 1 and listeners[0].split()[3] == f"127.0.0.1:{PORT}")
     print(f"Диск {disk:.2f} ГиБ, свой anon {credit} МиБ, порт {PORT} допустим={port_ok}")
-    enforce(*host_memory(), credit, disk, 10 if before_pull else 5, port_ok)
+    enforce(*host_memory(), credit, disk, 10 if before_pull else 5, port_ok, profile)
+
+
+def check_cgroup(group, mem, cpu):
+    quota, period = (group / "cpu.max").read_text().split()
+    require(int((group / "memory.max").read_text()) == mem * MIB
+            and int((group / "memory.swap.max").read_text()) == 0
+            and int(period) > 0 and int(quota) == cpu * int(period),
+            f"Неверные ограничения cgroup {group.name}")
 
 
 def report(release):
+    expected = limits_for(release_profile(release))
     available, _ = host_memory()
     items = containers(release)
     errors = []
@@ -143,18 +197,19 @@ def report(release):
             peak = int((group / "memory.peak").read_text())
             events = dict(row.split() for row in (group / "memory.events").read_text().splitlines())
             print(name, f"memory.peak={peak/MIB:.2f} МиБ", events)
-            mem, cpu = LIMITS[name]
+            mem, cpu = expected[name]
+            check_cgroup(group, mem, cpu)
             if (int(events["oom_kill"]) or int(events["oom"]) or limits["Memory"] != mem * MIB
                     or limits["MemorySwap"] != mem * MIB or limits["NanoCpus"] != round(cpu * 1e9)):
                 errors.append(name)
     if items:
         run("docker", "stats", "--no-stream", "--format",
             "{{.Name}} CPU {{.CPUPerc}} RAM {{.MemUsage}}", *(i["Id"] for i in items.values()))
-    require(set(items) == set(LIMITS) and not errors and available >= 512,
+    require(set(items) == set(LIMITS) and not errors and available >= RESERVE,
             f"Проверка ресурсов не пройдена. Сервисы {errors}, MemAvailable={available} МиБ")
 
 
-def diagnose(port):
+def diagnose(port, profile):
     for cmd in ("cat /etc/os-release", "uname -m", "lscpu", "uptime", "free -h",
                 "swapon --show", "df -hT", "docker version", "docker compose version",
                 "docker ps --format {{.Names}}|{{.Image}}|{{.Status}}|{{.Ports}}", "docker network ls", "docker stats --no-stream",
@@ -165,9 +220,10 @@ def diagnose(port):
             print("Недоступно или неактивно:", error)
     print("Python", platform.python_version(), "Каталог", ROOT)
     memory, swap = host_memory()
+    needed = threshold(profile, swap)
+    print(f"{profile}, лимиты {budget_for(profile)} МиБ, требуется {needed} МиБ RAM")
     checks = {"amd64": platform.machine() == "x86_64", "Python >=3.10": sys.version_info >= (3, 10),
-              "CPU >=2": len(os.sched_getaffinity(0)) >= 2, "RAM >=1536 МиБ": memory >= 1536,
-              "Swap свободно >=1024 МиБ или RAM >=2048 МиБ": swap >= 1024 or memory >= 2048,
+              "CPU >=2": len(os.sched_getaffinity(0)) >= 2, f"RAM >={needed} МиБ": memory >= needed,
               "диск HOME >=10 GiB": shutil.disk_usage(Path.home()).free >= 10 * 2**30}
     try:
         storage = run("docker", "info", "--format", "{{.DockerRootDir}}", capture=True)
@@ -193,6 +249,14 @@ def save(state):
 def matches(path, size, digest):
     return (not path.is_symlink() and path.is_file() and path.stat().st_size == size
             and hashlib.sha256(path.read_bytes()).hexdigest() == digest)
+
+
+def same_release(current, request):
+    if not current or current[:40] != request["revision"]:
+        return False
+    saved = release_manifest(ROOT / current)
+    saved["files"].pop("deploy/.env", None)
+    return saved["profile"] == request["profile"] and saved["files"] == request["files"]
 
 
 def receive(request):
@@ -233,28 +297,30 @@ def receive(request):
     (release / "deploy/.env").write_text(env + "\nIMAGE_SHA=" + request["revision"] + "\n")
     env_bytes = (release / "deploy/.env").read_bytes()
     request["files"]["deploy/.env"] = [len(env_bytes), hashlib.sha256(env_bytes).hexdigest()]
-    (release / "manifest.json").write_text(json.dumps(request["files"]))
+    manifest = {"profile": request["profile"], "files": request["files"]}
+    (release / "manifest.json").write_text(json.dumps(manifest))
     return release.name
 
 
 def dc(release, *args, capture=False):
     return run("docker", "compose", "--env-file", "deploy/.env", "-f", "deploy/compose.ghcr.yaml",
-               "-f", PROFILE, "-f", LOCK, *args, cwd=release, capture=capture)
+               "-f", profile_path(release_profile(release)), "-f", LOCK, *args, cwd=release, capture=capture)
 
 
 def preflight(release, pull=False):
-    manifest = json.loads((release / "manifest.json").read_text())
-    require(PROFILE in manifest and LOCK in manifest, "Нет закреплённого профиля или digest")
-    for name, spec in manifest.items():
+    manifest = release_manifest(release)
+    profile = manifest["profile"]
+    print("Проверка релиза", release.name, profile, budget_for(profile), "МиБ")
+    for name, spec in manifest["files"].items():
         require(matches(release / name, *spec), name)
-    validate_override(json.loads((release / PROFILE).read_bytes()))
+    validate_override(json.loads((release / profile_path(profile)).read_bytes()), profile)
     dc(release, "config", "--quiet")
     config = json.loads(dc(release, "config", "--format", "json", capture=True))
     images = json.loads((release / LOCK).read_text())["services"]
     require(config["name"] == os.environ["COMPOSE_PROJECT_NAME"] and
             set(config["services"]) == set(images), "Неверный проект")
     services = config["services"]
-    validate_profile(services)
+    validate_profile(services, profile)
     port, = services["frontend"]["ports"]
     require(port["host_ip"] == "127.0.0.1" and int(port["published"]) == PORT and port["target"] == 8080
             and not services["ml"].get("ports") and not services["backend"].get("ports"), "Публикация портов")
@@ -274,7 +340,7 @@ def start(release):
         dc(release, "up", "-d", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "300")
         report(release)
         run("python3", "-IB", "scripts/verify_linux.py", "--revision", release.name[:40],
-            "--profile", PROFILE, "--digests", LOCK, cwd=release)
+            "--profile", profile_path(release_profile(release)), "--digests", LOCK, cwd=release)
     except BaseException:
         try:
             report(release)
@@ -308,14 +374,18 @@ def switch(state, candidate):
 def manage(request):
     import fcntl
     action = request["action"]
-    require(request["profile"] == "fornex" and request["port"] == PORT, "Для Fornex нужен порт 18081")
+    selected = profile_path(request["profile"])
+    if action == "deploy":
+        overrides = {profile_path(p) for p in PROFILES}.intersection(request["files"])
+        require(overrides == {selected}, "Неверный комплект профиля")
+    require(request["port"] == PORT, "Для Fornex нужен порт 18081")
     require(sys.version_info >= (3, 10) and platform.machine() == "x86_64", "Нужен Linux amd64, Python 3.10+")
     require(re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(ROOT)), "Путь HOME")
     os.umask(0o077)
     new = not ROOT.exists()
     if new:
         require(action == "deploy", "Нет установки")
-        admission(before_pull=True)
+        admission(before_pull=True, profile=request["profile"])
         ROOT.mkdir()
     require(not ROOT.is_symlink() and ROOT.stat().st_uid == os.getuid()
             and ROOT.stat().st_mode & 0o077 == 0, "Нужен собственный закрытый каталог")
@@ -359,10 +429,8 @@ def manage(request):
             if current:
                 preflight(ROOT / current)
             elif not new:
-                admission(before_pull=True)
-            saved = json.loads((ROOT / current / "manifest.json").read_text()) if current else {}
-            saved.pop("deploy/.env", None)
-            if current and current[:40] == request["revision"] and saved == request["files"]:
+                admission(before_pull=True, profile=request["profile"])
+            if same_release(current, request):
                 candidate = current
             else:
                 candidate = receive(request)
@@ -375,7 +443,7 @@ def main():
     os.environ["DOCKER_HOST"] = "unix:///var/run/docker.sock"
     request = json.loads(sys.stdin.buffer.readline())
     if request["action"] == "diagnose":
-        diagnose(request["port"])
+        diagnose(request["port"], request["profile"])
     else:
         manage(request)
     print(request["nonce"] + " DONE")

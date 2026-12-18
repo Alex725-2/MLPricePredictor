@@ -59,7 +59,7 @@ class DeploymentTests(unittest.TestCase):
                  for k, v in [("deploy/.env.example", env), ("models/example", b"abc")]}
         with patch.object(server.sys, "stdin") as stream, patch.object(Path, "chmod"):
             stream.buffer = io.BytesIO(env + payload)
-            return self.root / server.receive(dict(revision="a"*40, nonce="test", port=18081, files=files))
+            return self.root / server.receive(dict(profile="fornex", revision="a"*40, nonce="test", port=18081, files=files))
 
     def test_reuse(self):
         first = self.transfer(b"abc")
@@ -78,7 +78,7 @@ class DeploymentTests(unittest.TestCase):
         from scripts import vps
         lines = Path("deploy/586081f.digests.txt").read_text().splitlines()
         sha = lines[0].split()[0].split(":")[1]
-        args = Namespace(action="deploy", revision=sha, digests=self.root / "digests.txt")
+        args = Namespace(action="deploy", profile="fornex", revision=sha, digests=self.root / "digests.txt")
         args.digests.write_text("\n".join(lines))
         lock = self.root / "compose.digests.json"
         lock.write_text('{"services":{}}')

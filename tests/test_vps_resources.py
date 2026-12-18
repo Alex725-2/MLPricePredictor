@@ -49,7 +49,8 @@ class ResourceTests(unittest.TestCase):
             start.assert_not_called()
             save.assert_not_called()
 
-    def test_rollback_uses_saved_profile_and_lock(self):
+    @patch.object(server, "release_profile", return_value="fornex")
+    def test_rollback_uses_saved_profile_and_lock(self, profile):
         with patch.object(server, "run") as run, patch.object(server, "save"), \
                 patch.object(server, "admission") as gate, patch.object(server, "preflight") as preflight, \
                 patch.object(server, "report") as report:
@@ -66,7 +67,8 @@ class ResourceTests(unittest.TestCase):
             self.assertIn(server.PROFILE, run.call_args.args)
             self.assertEqual(report.call_count, 3)
 
-    def test_current_frontend_port(self):
+    @patch.object(server, "release_profile", return_value="fornex")
+    def test_current_frontend_port(self, profile):
         item = {"State": {"Running": True, "Pid": 7}, "NetworkSettings": {"Ports": {
             "8080/tcp": [{"HostIp": "127.0.0.1", "HostPort": "18081"}]}}}
         with patch.object(server, "containers", return_value={"frontend": item}) as containers, \
@@ -80,7 +82,9 @@ class ResourceTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "порт 18081"):
                 server.admission(Path("new"))
 
-    def test_runtime_checks(self):
+    @patch.object(server, "release_profile", return_value="fornex")
+    @patch.object(server, "check_cgroup")
+    def test_runtime_checks(self, cgroup, profile):
         items = {name: {"Id": name, "State": {"Running": True, "Pid": 7, "OOMKilled": False,
                  "Health": {"Status": "healthy"}}, "RestartCount": 0, "HostConfig": {
                  "Memory": mem * server.MIB, "MemorySwap": mem * server.MIB, "NanoCpus": round(cpu * 1e9)}}
