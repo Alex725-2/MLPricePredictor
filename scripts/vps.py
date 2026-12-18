@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import uuid
+import zlib
 from base64 import b64encode
 
 SERVICES = ("ml", "backend", "frontend")
@@ -41,6 +42,13 @@ def prepare(args):
     files = {path: subprocess.check_output(["git", "show", sha + ":" + path])
              for path in ("deploy/models.json", "deploy/compose.ghcr.yaml",
                           "docs/model_comparison_report.json", "deploy/.env.example")}
+    profile = "deploy/compose.fornex.json"
+    files[profile] = Path(profile).read_bytes()
+    if __package__:
+        from .vps_remote import validate_override
+    else:
+        from vps_remote import validate_override
+    validate_override(json.loads(files[profile]))
     files["scripts/verify_linux.py"] = Path("scripts/verify_linux.py").read_bytes()
     files["deploy/compose.digests.json"] = json.dumps(lock).encode()
     models = json.loads(files["deploy/models.json"])["files"]
@@ -64,10 +72,10 @@ def remote(args, files):
            "-oServerAliveInterval=20", "-oServerAliveCountMax=3", "-p", str(args.port)]
     if args.identity:
         cmd += ["-oIdentitiesOnly=yes", "-i", args.identity]
-    code = b64encode(Path("scripts/vps_remote.py").read_bytes()).decode()
-    cmd += [args.target, f"""python3 -IBu -c 'import base64;exec(base64.b64decode("{code}"))'"""]
+    code = b64encode(zlib.compress(Path("scripts/vps_remote.py").read_bytes())).decode()
+    cmd += [args.target, f"""python3 -IBu -c 'import base64,zlib;exec(zlib.decompress(base64.b64decode("{code}")))'"""]
     nonce = uuid.uuid4().hex
-    header = dict(nonce=nonce, action=args.action, revision=args.revision, port=args.frontend,
+    header = dict(profile=args.profile, nonce=nonce, action=args.action, revision=args.revision, port=args.frontend,
                   files={k: [len(v), hashlib.sha256(v).hexdigest()] for k, v in files.items()})
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT) as proc:
@@ -91,6 +99,7 @@ def main():
     parser.add_argument("action", choices="check diagnose deploy rollback status logs stop".split())
     parser.add_argument("--target", default="")
     parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--profile", choices=["fornex"], default="fornex")
     parser.add_argument("--frontend", type=int, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--digests", required=True)
@@ -104,6 +113,9 @@ def main():
     try:
         logging.info("%s %s %s", log, args.action, args.target)
         require(sys.version_info[:3] == (3, 12, 10), "Нужен Python 3.12.10")
+        logging.info("Профиль %s, TCP %s", args.profile, args.frontend)
+        if args.action in ("deploy", "check"):
+            require(args.frontend == 18081, "Для Fornex требуется порт 18081")
         files = prepare(args) if args.action in ("deploy", "check") else {}
         for key, data in files.items():
             logging.info("%s %d %s", key, len(data), hashlib.sha256(data).hexdigest())

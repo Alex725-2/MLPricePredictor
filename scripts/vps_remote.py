@@ -28,6 +28,132 @@ def run(*cmd, cwd=None, capture=False):
         return result.stdout.strip()
 
 
+PROFILE = "deploy/compose.fornex.json"
+MIB = 1024 ** 2
+LIMITS = {"ml": (768, 0.75), "backend": (192, 0.25), "frontend": (64, 0.10)}
+PORT = 18081
+
+
+def validate_override(profile):
+    require(set(profile) == {"services"}, "Лишние разделы профиля Fornex")
+    services = profile["services"]
+    validate_profile(services)
+    for name, svc in services.items():
+        allowed = {"cpus", "mem_limit", "memswap_limit"}
+        keys = {"ml": {"ML_THREADS", "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"},
+                "backend": {"History__Capacity"}, "frontend": set()}[name]
+        if keys:
+            allowed.add("environment")
+        require(set(svc) == allowed and set(svc.get("environment", {})) == keys,
+                f"Недопустимые параметры профиля {name}")
+
+
+def validate_profile(services):
+    require(set(services) == set(LIMITS), "Неверный состав профиля Fornex")
+    for name, (memory, cpu) in LIMITS.items():
+        svc = services[name]
+        require(int(svc["mem_limit"]) == int(svc["memswap_limit"]) == memory * MIB
+                and float(svc["cpus"]) == cpu, f"Неверные ограничения {name}")
+    env = services["ml"]["environment"]
+    require(all(env.get(k) == "1" for k in ("ML_THREADS", "OPENBLAS_NUM_THREADS",
+                                           "OMP_NUM_THREADS", "MKL_NUM_THREADS")), "Потоки ML")
+    require(services["backend"]["environment"]["History__Capacity"] == "200", "Размер истории")
+
+
+def host_memory():
+    values = {k.rstrip(":"): int(v) // 1024 for k, v, *_ in
+              (line.split() for line in Path("/proc/meminfo").read_text().splitlines())}
+    available, total, free = (values[k] for k in ("MemAvailable", "SwapTotal", "SwapFree"))
+    print(f"MemAvailable={available} МиБ, Swap занято={total-free}/{total} МиБ, свободно={free} МиБ")
+    return available, free
+
+
+def cgroup(pid):
+    line = next(s for s in Path(f"/proc/{pid}/cgroup").read_text().splitlines() if s.startswith("0::/"))
+    path = Path("/sys/fs/cgroup") / line[4:]
+    require(path != Path("/sys/fs/cgroup"), "Не определена cgroup контейнера")
+    return path
+
+
+def containers(release):
+    ids = dc(release, "ps", "-a", "-q", capture=True).split()
+    if not ids:
+        return {}
+    result = {}
+    for item in json.loads(run("docker", "inspect", *ids, capture=True)):
+        labels = item["Config"]["Labels"]
+        name = labels["com.docker.compose.service"]
+        require(labels["com.docker.compose.project"] == os.environ["COMPOSE_PROJECT_NAME"]
+                and name in LIMITS and name not in result, "Неожиданный контейнер")
+        result[name] = item
+    return result
+
+
+def enforce(available, swap_free, credit, disk, minimum, port_ok):
+    budget = available + credit
+    errors = []
+    if available < 512 or budget < 1536:
+        errors.append(f"RAM {available} + {credit} МиБ своего стека, нужно 1536 и минимум 512 свободно")
+    if swap_free < 1024 and budget < 2048:
+        errors.append("нужно 1024 МиБ свободного Swap либо 2048 МиБ бюджета RAM")
+    if disk < minimum:
+        errors.append(f"диск {disk:.2f} ГиБ, нужно {minimum} ГиБ")
+    if not port_ok:
+        errors.append(f"порт {PORT} занят посторонним слушателем")
+    require(not errors, "Запуск заблокирован. " + ". ".join(errors))
+
+
+def admission(release=None, before_pull=False):
+    require("memory" in Path("/sys/fs/cgroup/cgroup.controllers").read_text().split(), "Нужна cgroup v2 с учётом памяти")
+    storage = Path(run("docker", "info", "--format", "{{.DockerRootDir}}", capture=True))
+    paths = [ROOT, storage]
+    if Path("/var/lib/containerd").exists():
+        paths.append(Path("/var/lib/containerd"))
+    disk = min(shutil.disk_usage(p).free for p in paths) / 2**30
+    credit = 0
+    own = False
+    existing = containers(release) if release is not None else {}
+    for name, item in existing.items():
+        if not item["State"]["Running"]:
+            continue
+        group = cgroup(item["State"]["Pid"])
+        stat = dict(row.split() for row in (group / "memory.stat").read_text().splitlines())
+        credit += min(int(stat["anon"]) // MIB, LIMITS[name][0])
+        if name == "frontend":
+            own = item["NetworkSettings"]["Ports"].get("8080/tcp") == [
+                {"HostIp": "127.0.0.1", "HostPort": str(PORT)}]
+    listeners = run("ss", "-Hltn", f"sport = :{PORT}", capture=True).splitlines()
+    port_ok = not listeners or (own and len(listeners) == 1 and listeners[0].split()[3] == f"127.0.0.1:{PORT}")
+    print(f"Диск {disk:.2f} ГиБ, свой anon {credit} МиБ, порт {PORT} допустим={port_ok}")
+    enforce(*host_memory(), credit, disk, 10 if before_pull else 5, port_ok)
+
+
+def report(release):
+    available, _ = host_memory()
+    items = containers(release)
+    errors = []
+    for name, item in items.items():
+        state, limits = item["State"], item["HostConfig"]
+        health = state.get("Health", {}).get("Status")
+        print(name, "Healthcheck", health, "OOMKilled", state["OOMKilled"], "RestartCount", item["RestartCount"])
+        if state["OOMKilled"] or item["RestartCount"] or health != "healthy" or not state["Running"]:
+            errors.append(name)
+        if state["Running"]:
+            group = cgroup(state["Pid"])
+            peak = int((group / "memory.peak").read_text())
+            events = dict(row.split() for row in (group / "memory.events").read_text().splitlines())
+            print(name, f"memory.peak={peak/MIB:.2f} МиБ", events)
+            mem, cpu = LIMITS[name]
+            if (int(events["oom_kill"]) or int(events["oom"]) or limits["Memory"] != mem * MIB
+                    or limits["MemorySwap"] != mem * MIB or limits["NanoCpus"] != round(cpu * 1e9)):
+                errors.append(name)
+    if items:
+        run("docker", "stats", "--no-stream", "--format",
+            "{{.Name}} CPU {{.CPUPerc}} RAM {{.MemUsage}}", *(i["Id"] for i in items.values()))
+    require(set(items) == set(LIMITS) and not errors and available >= 512,
+            f"Проверка ресурсов не пройдена. Сервисы {errors}, MemAvailable={available} МиБ")
+
+
 def diagnose(port):
     for cmd in ("cat /etc/os-release", "uname -m", "lscpu", "uptime", "free -h",
                 "swapon --show", "df -hT", "docker version", "docker compose version",
@@ -38,9 +164,10 @@ def diagnose(port):
         except (OSError, subprocess.CalledProcessError) as error:
             print("Недоступно или неактивно:", error)
     print("Python", platform.python_version(), "Каталог", ROOT)
-    memory = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
+    memory, swap = host_memory()
     checks = {"amd64": platform.machine() == "x86_64", "Python >=3.10": sys.version_info >= (3, 10),
-              "CPU >=2": len(os.sched_getaffinity(0)) >= 2, "RAM доступно >=4 GiB": memory >= 4194304,
+              "CPU >=2": len(os.sched_getaffinity(0)) >= 2, "RAM >=1536 МиБ": memory >= 1536,
+              "Swap свободно >=1024 МиБ или RAM >=2048 МиБ": swap >= 1024 or memory >= 2048,
               "диск HOME >=10 GiB": shutil.disk_usage(Path.home()).free >= 10 * 2**30}
     try:
         storage = run("docker", "info", "--format", "{{.DockerRootDir}}", capture=True)
@@ -101,6 +228,8 @@ def receive(request):
     env = (release / "deploy/.env.example").read_text()
     env = re.sub(r"(?m)^FRONTEND_PORT=.*$", f"FRONTEND_PORT={request['port']}", env)
     env = re.sub(r"(?m)^MODEL_DIR=.*$", f"MODEL_DIR={release.as_posix()}/models", env)
+    env = re.sub(r"(?m)^ML_THREADS=.*$", "ML_THREADS=1", env)
+    env = re.sub(r"(?m)^HISTORY_CAPACITY=.*$", "HISTORY_CAPACITY=200", env)
     (release / "deploy/.env").write_text(env + "\nIMAGE_SHA=" + request["revision"] + "\n")
     env_bytes = (release / "deploy/.env").read_bytes()
     request["files"]["deploy/.env"] = [len(env_bytes), hashlib.sha256(env_bytes).hexdigest()]
@@ -110,18 +239,27 @@ def receive(request):
 
 def dc(release, *args, capture=False):
     return run("docker", "compose", "--env-file", "deploy/.env", "-f", "deploy/compose.ghcr.yaml",
-               "-f", LOCK, *args, cwd=release, capture=capture)
+               "-f", PROFILE, "-f", LOCK, *args, cwd=release, capture=capture)
 
 
 def preflight(release, pull=False):
-    for name, spec in json.loads((release / "manifest.json").read_text()).items():
+    manifest = json.loads((release / "manifest.json").read_text())
+    require(PROFILE in manifest and LOCK in manifest, "Нет закреплённого профиля или digest")
+    for name, spec in manifest.items():
         require(matches(release / name, *spec), name)
+    validate_override(json.loads((release / PROFILE).read_bytes()))
     dc(release, "config", "--quiet")
     config = json.loads(dc(release, "config", "--format", "json", capture=True))
     images = json.loads((release / LOCK).read_text())["services"]
     require(config["name"] == os.environ["COMPOSE_PROJECT_NAME"] and
             set(config["services"]) == set(images), "Неверный проект")
+    services = config["services"]
+    validate_profile(services)
+    port, = services["frontend"]["ports"]
+    require(port["host_ip"] == "127.0.0.1" and int(port["published"]) == PORT and port["target"] == 8080
+            and not services["ml"].get("ports") and not services["backend"].get("ports"), "Публикация портов")
     if pull:
+        admission(release, before_pull=True)
         dc(release, "pull")
     for service, entry in images.items():
         image = entry["image"]
@@ -132,12 +270,22 @@ def preflight(release, pull=False):
 
 
 def start(release):
-    dc(release, "up", "-d", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "300")
-    run("python3", "-IB", "scripts/verify_linux.py", "--revision", release.name[:40],
-        "--digests", LOCK, cwd=release)
+    try:
+        dc(release, "up", "-d", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "300")
+        report(release)
+        run("python3", "-IB", "scripts/verify_linux.py", "--revision", release.name[:40],
+            "--profile", PROFILE, "--digests", LOCK, cwd=release)
+    except BaseException:
+        try:
+            report(release)
+        except Exception as error:
+            print("Диагностика сбоя", error)
+        raise
+    report(release)
 
 
 def switch(state, candidate):
+    admission(ROOT / candidate)
     old = state.get("current")
     state["pending"] = candidate
     save(state)
@@ -148,6 +296,8 @@ def switch(state, candidate):
     except BaseException:
         print("Ошибка запуска или проверки. Восстановление", old)
         if old:
+            preflight(ROOT / old)
+            admission(ROOT / old)
             start(ROOT / old)
         else:
             dc(ROOT / candidate, "stop")
@@ -158,12 +308,14 @@ def switch(state, candidate):
 def manage(request):
     import fcntl
     action = request["action"]
+    require(request["profile"] == "fornex" and request["port"] == PORT, "Для Fornex нужен порт 18081")
     require(sys.version_info >= (3, 10) and platform.machine() == "x86_64", "Нужен Linux amd64, Python 3.10+")
     require(re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(ROOT)), "Путь HOME")
     os.umask(0o077)
     new = not ROOT.exists()
     if new:
         require(action == "deploy", "Нет установки")
+        admission(before_pull=True)
         ROOT.mkdir()
     require(not ROOT.is_symlink() and ROOT.stat().st_uid == os.getuid()
             and ROOT.stat().st_mode & 0o077 == 0, "Нужен собственный закрытый каталог")
@@ -174,6 +326,7 @@ def manage(request):
             save({"project": "mlpricepredictor-" + uuid.uuid4().hex, "port": request["port"]})
         state = json.loads(STATE.read_text())
         print(state)
+        require(state["port"] == PORT, "Порт сохранённого проекта отличается")
         require(re.fullmatch("mlpricepredictor-[0-9a-f]{32}", state["project"]), "Неверное имя")
         for key in list(os.environ):
             if key.startswith(("COMPOSE_", "DOCKER_")) or key in (
@@ -192,6 +345,7 @@ def manage(request):
             require(action == "rollback", "Незавершённый запуск. Используйте Rollback")
             if current:
                 preflight(ROOT / current)
+                admission(ROOT / current)
                 start(ROOT / current)
             else:
                 dc(ROOT / pending, "stop")
@@ -204,8 +358,8 @@ def manage(request):
             require(action == "deploy" and state["port"] == request["port"], "Проверьте порт")
             if current:
                 preflight(ROOT / current)
-            else:
-                require(not run("ss", "-Hltn", f"sport = :{state['port']}", capture=True), "Порт занят")
+            elif not new:
+                admission(before_pull=True)
             saved = json.loads((ROOT / current / "manifest.json").read_text()) if current else {}
             saved.pop("deploy/.env", None)
             if current and current[:40] == request["revision"] and saved == request["files"]:

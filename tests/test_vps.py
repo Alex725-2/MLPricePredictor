@@ -19,6 +19,8 @@ class DeploymentTests(unittest.TestCase):
         self.state = self.root / "state.json"
         changes = patch.multiple(server, ROOT=self.root, STATE=self.state)
         changes.start()
+        self.admission = self.enterContext(patch.object(server, "admission"))
+        self.preflight = self.enterContext(patch.object(server, "preflight"))
         self.addCleanup(changes.stop)
 
     def test_failed_upgrade(self):
@@ -57,13 +59,13 @@ class DeploymentTests(unittest.TestCase):
                  for k, v in [("deploy/.env.example", env), ("models/example", b"abc")]}
         with patch.object(server.sys, "stdin") as stream, patch.object(Path, "chmod"):
             stream.buffer = io.BytesIO(env + payload)
-            return self.root / server.receive(dict(revision="a"*40, nonce="test", port=18080, files=files))
+            return self.root / server.receive(dict(revision="a"*40, nonce="test", port=18081, files=files))
 
     def test_reuse(self):
         first = self.transfer(b"abc")
         second = self.transfer(b"")
         self.assertTrue((first / "models/example").samefile(second / "models/example"))
-        self.assertIn("FRONTEND_PORT=18080", (second / "deploy/.env").read_text())
+        self.assertIn("FRONTEND_PORT=18081", (second / "deploy/.env").read_text())
 
     def test_damage(self):
         with self.assertRaises(RuntimeError):

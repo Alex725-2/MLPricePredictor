@@ -1,0 +1,28 @@
+{
+  "services": {
+    "ml": {
+      "cpus": 0.75,
+      "mem_limit": 805306368,
+      "memswap_limit": 805306368,
+      "environment": {
+        "ML_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1"
+      }
+    },
+    "backend": {
+      "cpus": 0.25,
+      "mem_limit": 201326592,
+      "memswap_limit": 201326592,
+      "environment": {
+        "History__Capacity": "200"
+      }
+    },
+    "frontend": {
+      "cpus": 0.1,
+      "mem_limit": 67108864,
+      "memswap_limit": 67108864
+    }
+  }
+}

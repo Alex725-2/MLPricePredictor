@@ -5,8 +5,8 @@ import subprocess
 from pathlib import Path
 
 
-def config(filename):
-    args = ["docker", "compose", "-f", "deploy/" + filename, "config", "--format", "json"]
+def config(filename, *extra):
+    args = ["docker", "compose", "-f", "deploy/" + filename, *extra, "config", "--format", "json"]
     return json.loads(subprocess.check_output(args))
 
 
@@ -38,3 +38,13 @@ def check(source, release):
 
 if __name__ == "__main__":
     check(config("compose.yaml"), config("compose.ghcr.yaml"))
+    profile = "deploy/compose.fornex.json"
+    expected = json.loads(Path(profile).read_text())["services"]
+    merged = config("compose.ghcr.yaml", "-f", profile)["services"]
+    for service, limits in expected.items():
+        for key in ("mem_limit", "memswap_limit", "cpus"):
+            if float(merged[service][key]) != limits[key]:
+                raise ValueError(f"{service}: {key}")
+        for key, value in limits.get("environment", {}).items():
+            if merged[service]["environment"].get(key) != value:
+                raise ValueError(f"{service}: {key}")

@@ -6,6 +6,8 @@ import math
 import re
 import subprocess
 import time
+import threading
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
@@ -45,14 +47,50 @@ def compare(row, ref):
                 f"Некорректная публичная цена {key}")
 
 
+@contextmanager
+def observe(groups, phase):
+    if not groups:
+        yield
+        return
+    stop = threading.Event()
+    peaks = {}
+    samples = 0
+
+    def sample():
+        nonlocal samples
+        for name, group in groups.items():
+            current = int((group / "memory.current").read_text())
+            peaks[name] = max(peaks.get(name, 0), current)
+        samples += 1
+
+    def monitor():
+        while not stop.wait(0.02):
+            sample()
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        sample()
+        future = pool.submit(monitor)
+        try:
+            yield
+        finally:
+            stop.set()
+            future.result()
+            sample()
+            print(phase, "замеров", samples, "максимумы memory.current, МиБ",
+                  {name: round(value / 2**20, 2) for name, value in peaks.items()})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", default="deploy/.env")
     parser.add_argument("--revision", help="Полный SHA для релиза без каталога .git")
+    parser.add_argument("--profile", help="Файл ограничений Compose для VPS с cgroup v2")
     parser.add_argument("--digests", help="Файл compose.digests.json из артефакта CI")
     parser.add_argument("--check-limits", action="store_true", help="Нагрузочная проверка 413 и 429")
     args = parser.parse_args()
     dc = ["docker", "compose", "--env-file", args.env_file, "-f", "deploy/compose.ghcr.yaml"]
+    if args.profile:
+        dc += ["-f", args.profile]
     if args.digests:
         dc += ["-f", args.digests]
 
@@ -62,6 +100,7 @@ def main():
     manifest = (ROOT / "deploy/models.json").read_text(encoding="utf-8")
     print(run(*dc, "exec", "-T", "ml", "python", "-c", VERIFY, data=manifest))
     ids = []
+    groups = {}
     sha = args.revision or run("git", "rev-parse", "HEAD")
     require(re.fullmatch("[0-9a-f]{40}", sha), "Неверный SHA релиза")
     for name in ("ml", "backend", "frontend"):
@@ -71,6 +110,12 @@ def main():
         require(run("docker", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.revision"}}',
                     cid) == sha, f"Неверная версия {name}")
         ids.append(cid)
+        if args.profile:
+            pid = int(run("docker", "inspect", "-f", "{{.State.Pid}}", cid))
+            lines = Path(f"/proc/{pid}/cgroup").read_text().splitlines()
+            rel = next(line[4:] for line in lines if line.startswith("0::/"))
+            require(rel, "Не найдена cgroup сервиса " + name)
+            groups[name] = Path("/sys/fs/cgroup") / rel
 
     def usage():
         print(run("docker", "stats", "--no-stream", "--format",
@@ -108,10 +153,12 @@ def main():
     refs = report["previous_examples"]["rows"]
     require(len(refs) == 6, "Нужно шесть примеров")
     vehicles = [r["features"] for r in refs]
-    for v, ref in zip(vehicles, refs, strict=True):
-        compare(api("/api/v1/predict", v), ref)
-        time.sleep(0.25)
-    batch = api("/api/v1/predict/batch", {"vehicles": vehicles})
+    with observe(groups, "Одиночные прогнозы"):
+        for v, ref in zip(vehicles, refs, strict=True):
+            compare(api("/api/v1/predict", v), ref)
+            time.sleep(0.25)
+    with observe(groups, "Пакет из шести"):
+        batch = api("/api/v1/predict/batch", {"vehicles": vehicles})
     for row, ref in zip(batch["results"], refs, strict=True):
         compare(row, ref)
     require(api("/api/v1/history?page=1&page_size=10")["items"], "Пустая история")
