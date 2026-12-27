@@ -8,7 +8,8 @@ const quality = JSON.parse(readFileSync(new URL('../docs/data_quality_report.jso
 export default defineConfig(({mode}) => {
   const target = loadEnv(mode, process.cwd(), 'BACKEND_').BACKEND_URL || 'http://127.0.0.1:5000'
   const server = {host:'localhost',port:5173,strictPort:true,
-    proxy:Object.fromEntries(['/api','/health','/ready'].map(path=>[path,{target,changeOrigin:true}]))}
+    proxy:{'/api/v1/rag':{target,changeOrigin:false},
+      ...Object.fromEntries(['/api','/health','/ready'].map(path=>[path,{target,changeOrigin:true}]))}}
   return {plugins:[react()],server,preview:server,
     build:{rollupOptions:{output:{manualChunks(id){
       if(!id.includes('node_modules'))return

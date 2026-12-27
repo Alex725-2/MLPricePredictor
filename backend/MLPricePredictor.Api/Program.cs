@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
+using MLPricePredictor.Api;
 using MLPricePredictor.Application;
 using MLPricePredictor.Infrastructure;
 
@@ -46,6 +47,8 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
         .WithHeaders("Content-Type", "X-Correlation-ID").WithExposedHeaders("X-Correlation-ID")));
 builder.Services.AddSingleton<IPredictionHistoryRepository>(new MemoryHistory(capacity));
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<RagAdmin>();
+builder.Services.AddRateLimiter(RagProtection.Configure);
 builder.Services.AddHttpClient<MlClient>((services, client) =>
 {
     client.BaseAddress = address;
@@ -57,16 +60,27 @@ builder.Services.AddHttpClient<MlClient>((services, client) =>
     AllowAutoRedirect = false, UseCookies = false
 });
 
+builder.Services.AddHttpClient<RagClient>(client =>
+{
+    client.BaseAddress = new Uri(config["Rag:BaseUrl"] ?? "http://127.0.0.1:8001");
+    client.Timeout = TimeSpan.FromSeconds(config.GetValue("Rag:TimeoutSeconds", 570));
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false, UseCookies = false
+}).RedactLoggedHeaders(_ => true);
+
 var app = builder.Build();
 app.UseMiddleware<RequestMiddleware>();
 app.UseStatusCodePages();
 app.UseCors();
+app.UseRateLimiter();
 if (app.Environment.IsDevelopment() || config.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 app.MapControllers();
+app.MapRagRoutes();
 app.Run();
 
 public partial class Program { }

@@ -5,6 +5,7 @@ import {useReports,type Split} from './api'
 import {Panel,Notice,fmt,usd,colors,palette,tip} from './ui'
 import {CodeLink,ReadMore} from './Lessons'
 import {github} from './api'
+import {RagArchitecture} from './Rag'
 
 declare const __SOURCE__:{count:number;min:string;max:string}
 const date=(v:string)=>new Date(v).toLocaleDateString('ru-RU',{timeZone:'UTC'})
@@ -87,5 +88,6 @@ export function Architecture(){
  <ReadMore topic="stack">Технологический стек</ReadMore></Panel></div>
  <Panel title="Данные для разных задач"><p>Сохранённые модели рассчитывают новые цены. JSON-отчёты содержат уже измеренные ошибки, важность и историю обучения. При переключении графика сервис отдаёт эти агрегаты без повторного запуска эксперимента.</p><ReadMore topic="serving">Как загружаются модели</ReadMore></Panel>
  <Panel title="Контроль качества"><p>FastAPI проверяет SHA-256 перед загрузкой моделей. Автоматические тесты выполняются с помощью unittest, xUnit, Vitest и React Testing Library.</p></Panel>
- <Panel title="Запланировано"><p>PostgreSQL для постоянной истории · Docker для контейнеризации · CI/CD для автоматизации · VPS для размещения. Эти компоненты пока не запущены.</p></Panel></>
+ <Panel title="Запланировано"><p>PostgreSQL для постоянной истории · Docker для контейнеризации · CI/CD для автоматизации · VPS для размещения. Эти компоненты пока не запущены.</p></Panel>
+ <RagArchitecture /></>
 }
