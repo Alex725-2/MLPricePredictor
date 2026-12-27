@@ -70,6 +70,21 @@ builder.Services.AddHttpClient<RagClient>(client =>
 }).RedactLoggedHeaders(_ => true);
 
 var app = builder.Build();
+if (config["Rag:TrustedProxy"] is { Length: > 0 } proxy)
+{
+    var forwarded = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
+    {
+        ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto |
+                           Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+    };
+    forwarded.KnownNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    var addressOfProxy = System.Net.IPAddress.Parse(proxy);
+    forwarded.KnownProxies.Add(addressOfProxy);
+    if (addressOfProxy.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+        forwarded.KnownProxies.Add(addressOfProxy.MapToIPv6());
+    app.UseForwardedHeaders(forwarded);
+}
 app.UseMiddleware<RequestMiddleware>();
 app.UseStatusCodePages();
 app.UseCors();
