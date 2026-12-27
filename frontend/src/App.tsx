@@ -10,6 +10,7 @@ import {Compare,Dataset,Importance,Training,Errors} from './Analysis'
 import {Predict,HistoryPage} from './Predict'
 import {Playground,RagAssistant,RagCompare,RagDiagnostics} from './Rag'
 import {KnowledgeBase} from './Knowledge'
+import {McpAgent,McpExplorer} from './Mcp'
 
 const ProfilingPage=lazy(()=>import('./Profiling'))
 function Profiling(){
@@ -20,6 +21,7 @@ const groups=[
  {name:'Рабочая область',links:[['/','Обзор',LayoutDashboard,Overview],['/predict','Прогноз цены',CarFront,Predict],['/batch','Пакетный прогноз',Layers3,()=> <Predict batch/>],['/history','История прогнозов',History,HistoryPage]]},
  {name:'Аналитика',links:[['/models','Сравнение моделей',ChartNoAxesColumn,Compare],['/dataset','Данные',Database,Dataset],['/importance','Важность признаков',SlidersHorizontal,Importance],['/training','Обучение',ChartSpline,Training],['/errors','Анализ ошибок',ChartScatter,Errors]]},
  {name:'LLM и RAG',links:[['/rag','RAG Assistant',BookOpenCheck,RagAssistant],['/llm','LLM Playground',MessageCircle,Playground],['/knowledge','Knowledge Base',Files,KnowledgeBase],['/rag-compare','LLM vs RAG',Columns2,RagCompare],['/rag-diagnostics','RAG Diagnostics',Search,RagDiagnostics]]},
+ {name:'MCP',links:[['/mcp','MCP Explorer',Code2,McpExplorer],['/agent','AI Agent',MessageCircle,McpAgent]]},
  {name:'Проект',links:[['/guide','Как это работает',BookOpen,Guide],['/architecture','Архитектура',Network,Architecture],['/profiling','Профилирование и оптимизация',Activity,Profiling]]}
 ] as const
 const pages=groups.flatMap(g=>[...g.links])

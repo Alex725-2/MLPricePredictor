@@ -12,6 +12,8 @@
 !ml-api/app/*.py
 !ml-api/app/routers/*.py
 !ml-api/app/services/*.py
+!mcp_demo/*.py
+!mcp_demo/requirements.txt
 !backend/MLPricePredictor.Api/*.csproj
 !backend/MLPricePredictor.Infrastructure/*.csproj
 !backend/MLPricePredictor.Application/*.csproj

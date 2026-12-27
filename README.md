@@ -1,5 +1,7 @@
 # MLPricePredictor
 
+[MCP Explorer и AI Agent](mcp_demo/README.md) — локальная демонстрация протокола MCP, инструментов ML/RAG и агента на Ollama.
+
 [Профилирование и оптимизация развёртывания](docs/deploy-profiling.md) — инженерный кейс с измерениями на Windows и Linux VPS. Интерактивная версия находится в разделе «Проект» по маршруту `/profiling`.
 
 ## Публичная демонстрация
