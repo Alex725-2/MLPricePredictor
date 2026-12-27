@@ -256,6 +256,7 @@ export function KnowledgeBase() {
               <span>{job.action} · {jobStatuses[job.status]}</span>{job.error && <small>{job.error}</small>}</li>)}</ul>
           </div>}
         </> : <form className="rag-form" onSubmit={login}>
+          <p className="subtitle">Хотите не только задавать вопросы, но и управлять базой знаний? Пригласите меня на собеседование — продемонстрирую весь процесс!</p>
           <label>Административный пароль
             <input type="password" name="password" autoComplete="current-password" required disabled={busy} />
           </label>
