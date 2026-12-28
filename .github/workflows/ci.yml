@@ -35,8 +35,34 @@ jobs:
           python -m pip check
       - name: Контракт, отчёты и манифест
         run: python scripts/ci/check_reports.py
-      - name: Автономные тесты Python
-        run: python -m unittest discover -s tests -v
+      - name: Автономные тесты ML и инфраструктуры
+        run: python -m scripts.ci.test_python
+
+  python-mcp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12.10"
+          cache: pip
+          cache-dependency-path: mcp_demo/requirements.txt
+      - name: Установка и проверка зависимостей MCP
+        run: |
+          python -m pip install --only-binary=:all: -r mcp_demo/requirements.txt
+          python -m pip check
+      - name: Автономные тесты MCP
+        run: python -m unittest discover -s tests -p 'test_mcp_*.py' -v
+      - name: Проверка MCP-сеанса через loopback без ML и Ollama
+        run: |
+          python -m uvicorn mcp_demo.server:app --host 127.0.0.1 --port 8010 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --max-time 2 http://127.0.0.1:8010/health
+          MCP_TEST_LIVE=1 PYTHONPATH=tests python -m unittest -v test_mcp_protocol.RealProtocolTests.test_initialize_list_validation_and_close
 
   backend:
     runs-on: ubuntu-24.04
@@ -92,13 +118,13 @@ jobs:
           grep -lF 'Как это работает' dist/assets/*.js
 
   images:
-    needs: [python, backend, frontend]
+    needs: [python, python-mcp, backend, frontend]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        service: [ml, backend, frontend]
+        service: [ml, backend, frontend, mcp]
     env:
       SERVICE: ${{ matrix.service }}
       IMAGE: mlpricepredictor-${{ matrix.service }}:${{ github.sha }}
@@ -109,11 +135,27 @@ jobs:
         with:
           persist-credentials: false
       - name: Проверка конфигураций Compose и обоих профилей Fornex без запуска сервисов
+        if: matrix.service != 'mcp'
         run: |
           export MODEL_DIR="$(mktemp -d)"
           docker compose -f deploy/compose.yaml config --quiet
           docker compose -f deploy/compose.ghcr.yaml config --quiet
           python3 -m scripts.ci.check_compose
+      - name: Проверка профиля MCP Fornex без запуска сервисов
+        if: matrix.service == 'mcp'
+        env:
+          MCP_IMAGE: mlpricepredictor-mcp:ci
+          MCP_INGRESS_IMAGE: nginx:alpine
+          MCP_SITE_ORIGIN: https://ml.example.org
+          MCP_ML_NETWORK: ci-ml
+          MCP_DEPENDENCIES_NETWORK: ci-rag
+          MCP_ML_URL: http://ml:8000
+          MCP_RAG_URL: http://rag:8001
+          MCP_OLLAMA_URL: http://ollama:11434
+        run: |
+          export MCP_INGRESS_TOKEN_FILE="$(mktemp)"
+          docker compose -f deploy/compose.mcp.fornex.yaml config --quiet
+          bash -n deploy/mcp-ingress-start.sh
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -173,7 +215,7 @@ jobs:
           merge-multiple: true
       - name: Проверить версии всех образов до входа в GHCR
         run: |
-          for service in ml backend frontend; do
+          for service in ml backend frontend mcp; do
             docker load -i "$service.tar"
             image="mlpricepredictor-$service:$GITHUB_SHA"
             test "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
@@ -187,12 +229,17 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT
           unset GH_TOKEN
-          for service in ml backend frontend; do
+          for service in ml backend frontend mcp; do
             repo="ghcr.io/alex725-2/mlpricepredictor-$service"
             docker tag "mlpricepredictor-$service:$GITHUB_SHA" "$repo:$GITHUB_SHA"
             docker push "$repo:$GITHUB_SHA" | tee "$service.push"
             digest=$(awk '/digest: sha256:/ {print $3}' "$service.push")
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            if [[ "$service" == mcp ]]; then
+              echo "$repo:$GITHUB_SHA $digest" >> "$GITHUB_STEP_SUMMARY"
+              printf 'MCP_IMAGE=%s@%s\n' "$repo" "$digest" > mcp-image.env
+              continue
+            fi
             echo "$repo:$GITHUB_SHA $digest" | tee -a digests.txt "$GITHUB_STEP_SUMMARY"
             jq -n --arg name "$service" --arg image "$repo@$digest" '{services:{($name):{image:$image}}}' > "$service.lock"
           done
@@ -204,5 +251,11 @@ jobs:
           path: |
             digests.txt
             compose.digests.json
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ghcr-mcp-${{ github.sha }}
+          path: mcp-image.env
           retention-days: 90
           if-no-files-found: error

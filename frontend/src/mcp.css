@@ -1,0 +1,27 @@
+.mcp-page { display: grid; gap: var(--gap); min-width: 0 }
+.mcp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+.mcp-note { color: var(--muted) }
+.mcp-explorer-grid { display: grid; grid-template-columns: minmax(210px, .75fr) minmax(0, 2fr); gap: var(--gap); align-items: start }
+.mcp-tool-list { display: grid; gap: 8px }
+.mcp-tool-list button { width: 100%; justify-content: flex-start; text-align: left; overflow-wrap: anywhere }
+.mcp-tool-list [aria-pressed=true] { border-color: var(--accent); background: var(--active) }
+.mcp-form { display: grid; gap: 14px; margin-top: 16px }
+.mcp-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px }
+.mcp-fields label { display: grid; gap: 4px; min-width: 0 }
+.mcp-page textarea { width: 100%; resize: vertical; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px }
+.mcp-page details { margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px }
+.mcp-page details summary { overflow-wrap: anywhere; font-weight: 550 }
+.mcp-page pre { margin: 8px 0 0; padding: 12px; max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border-radius: 8px; font-size: 13px }
+.mcp-runtime { padding: 10px 12px; border-inline-start: 3px solid var(--accent); background: var(--active); border-radius: 6px }
+.mcp-demo-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 12px; margin: 12px 0 4px }
+.mcp-demo { display: flex; flex-direction: column; align-items: flex-start; gap: 5px }
+.mcp-demo button { text-align: left; white-space: normal }
+.mcp-markdown { overflow-wrap: anywhere }
+.mcp-markdown h3, .mcp-markdown h4, .mcp-markdown h5 { margin: .75rem 0 .25rem }
+.mcp-table { overflow-x: auto }
+.mcp-thread { display: grid; gap: 12px; padding: 0; list-style: none }
+.mcp-message { padding: 12px 16px; border-radius: 9px; border: 1px solid var(--border); min-width: 0 }
+.mcp-message[data-role=user] { background: var(--active) }
+.mcp-message p { white-space: pre-wrap; overflow-wrap: anywhere }
+.mcp-steps { padding-left: 24px }
+@media (max-width: 750px) { .mcp-explorer-grid { grid-template-columns: minmax(0, 1fr) } }

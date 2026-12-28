@@ -1,0 +1,41 @@
+# Optional internal smoke services for the self-build compose stack.
+# Browser MCP routes stay disabled in the production backend.
+services:
+  mcp:
+    profiles: [mcp-demo]
+    build:
+      context: ..
+      dockerfile: deploy/mcp.Dockerfile
+    network_mode: "service:backend"
+    environment:
+      ML_API_URL: "http://ml:8000"
+      RAG_API_URL: "${MCP_RAG_URL:-http://rag:8001}"
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  mcp-agent:
+    profiles: [mcp-demo]
+    build:
+      context: ..
+      dockerfile: deploy/mcp.Dockerfile
+    command: ["python", "-m", "uvicorn", "mcp_demo.gateway:app", "--host", "127.0.0.1", "--port", "8765", "--limit-concurrency", "16"]
+    network_mode: "service:backend"
+    depends_on:
+      mcp:
+        condition: service_started
+    environment:
+      MCP_URL: "http://127.0.0.1:8010/mcp"
+      OLLAMA_URL: "${MCP_OLLAMA_URL:-http://ollama:11434}"
+      OLLAMA_MODEL: "${MCP_OLLAMA_MODEL:-qwen3:4b-instruct}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/api/v1/mcp/tools', timeout=4).close()"]
+      interval: 30s
+      timeout: 6s
+      start_period: 15s
+      retries: 3
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

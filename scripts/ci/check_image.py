@@ -50,6 +50,10 @@ def main(service, image, archive):
     elif service == "backend":
         docker("run", "--rm", "--entrypoint", "sh", image, "-ec",
                "test -s /app/MLPricePredictor.Api.dll && command -v curl")
+    elif service == "mcp":
+        print(docker("run", "--rm", "--read-only", "--network", "none", image, "python", "-m", "pip", "check"))
+        docker("run", "--rm", "--read-only", "--network", "none", image, "python", "-c",
+               "import mcp_demo.server, mcp_demo.client, mcp_demo.gateway, mcp_demo.agent")
     else:
         raise ValueError(service)
     subprocess.run(["docker", "image", "save", "-o", archive, image], check=True)

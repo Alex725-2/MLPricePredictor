@@ -49,6 +49,8 @@ builder.Services.AddSingleton<IPredictionHistoryRepository>(new MemoryHistory(ca
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<RagAdmin>();
 builder.Services.AddRateLimiter(RagProtection.Configure);
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddMcpGateway(config);
 builder.Services.AddHttpClient<MlClient>((services, client) =>
 {
     client.BaseAddress = address;
@@ -96,6 +98,7 @@ if (app.Environment.IsDevelopment() || config.GetValue<bool>("Swagger:Enabled"))
 }
 app.MapControllers();
 app.MapRagRoutes();
+app.MapMcpRoutes();
 app.Run();
 
 public partial class Program { }
