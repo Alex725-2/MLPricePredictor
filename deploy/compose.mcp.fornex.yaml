@@ -1,0 +1,100 @@
+name: mlpricepredictor-mcp
+
+# Самостоятельный стек. Имена внешних сетей и адреса подтверждаются на стенде.
+x-python: &python
+  image: "${MCP_IMAGE:?Укажите неизменяемый MCP-образ по digest}"
+  user: "10001:10001"
+  network_mode: "service:ingress"
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  cpus: 0.25
+  mem_limit: 192m
+  memswap_limit: 192m
+  stop_grace_period: 15s
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "2"}
+
+services:
+  ingress:
+    image: "${MCP_INGRESS_IMAGE:?Укажите проверенный образ nginx alpine по digest}"
+    user: "101:101"
+    entrypoint: ["/bin/sh", "/opt/mcp/start.sh"]
+    environment:
+      MCP_SITE_ORIGIN: "${MCP_SITE_ORIGIN:?Укажите канонический HTTPS origin}"
+    ports:
+      - "127.0.0.1:${MCP_INGRESS_PORT:-18082}:8080"
+    networks: [ingress, ml, dependencies]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777
+    volumes:
+      - type: bind
+        source: ./mcp-ingress.conf.template
+        target: /opt/mcp/nginx.conf.template
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./mcp-ingress-start.sh
+        target: /opt/mcp/start.sh
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${MCP_INGRESS_TOKEN_FILE:?Укажите защищённый файл вне репозитория}"
+        target: /run/secrets/mcp_ingress_token
+        read_only: true
+        bind: {create_host_path: false}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    cpus: 0.15
+    mem_limit: 64m
+    memswap_limit: 64m
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+
+  mcp:
+    <<: *python
+    depends_on:
+      ingress: {condition: service_started, restart: true}
+    environment:
+      ML_API_URL: "${MCP_ML_URL:?Укажите проверенный адрес ML API в private network}"
+      RAG_API_URL: "${MCP_RAG_URL:?Укажите проверенный адрес RagService во внутренней сети}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8010/health', timeout=2).close()"]
+      interval: 20s
+      timeout: 4s
+      start_period: 15s
+      retries: 3
+
+  gateway:
+    <<: *python
+    command: ["python", "-m", "uvicorn", "mcp_demo.gateway:app", "--host", "127.0.0.1", "--port", "8765", "--limit-concurrency", "16"]
+    depends_on:
+      ingress: {condition: service_started, restart: true}
+      mcp: {condition: service_healthy}
+    environment:
+      MCP_URL: "http://127.0.0.1:8010/mcp"
+      OLLAMA_URL: "${MCP_OLLAMA_URL:?Укажите проверенный адрес Ollama во внутренней сети}"
+      OLLAMA_MODEL: "${MCP_OLLAMA_MODEL:-qwen3:4b-instruct}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/api/v1/mcp/tools', timeout=4).close()"]
+      interval: 30s
+      timeout: 6s
+      start_period: 15s
+      retries: 3
+
+networks:
+  ingress:
+    driver: bridge
+  ml:
+    external: true
+    name: "${MCP_ML_NETWORK:?Укажите имя private network ML API}"
+  dependencies:
+    external: true
+    name: "${MCP_DEPENDENCIES_NETWORK:?Укажите утверждённую сеть RagService и Ollama}"

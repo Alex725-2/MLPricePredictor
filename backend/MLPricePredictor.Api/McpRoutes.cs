@@ -6,6 +6,7 @@ namespace MLPricePredictor.Api;
 public static class McpRoutes
 {
     private const int BodyLimit = 65536;
+    private const string EventStream = "application/x-ndjson";
 
     public static void MapMcpRoutes(this WebApplication app)
     {
@@ -55,7 +56,11 @@ public static class McpRoutes
         }
 
         var cancellation = context.RequestAborted;
+        var streaming = action == "chat" && context.Request.GetTypedHeaders().Accept
+            .Any(media => media.MediaType.Value == EventStream && media.Quality != 0);
         using var request = new HttpRequestMessage(method, $"/api/v1/mcp/{action}");
+        if (streaming)
+            request.Headers.Accept.ParseAdd(EventStream);
         try
         {
             if (method == HttpMethod.Post)
@@ -93,25 +98,35 @@ public static class McpRoutes
             }
 
             using var client = clients.CreateClient("mcp-gateway");
-            using var response = await client.SendAsync(request, cancellation);
-            if (response.Content.Headers.ContentType?.MediaType != "application/json" ||
+            using var responseDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            responseDeadline.CancelAfter(client.Timeout);
+            var completion = streaming ? HttpCompletionOption.ResponseHeadersRead : HttpCompletionOption.ResponseContentRead;
+            using var response = await client.SendAsync(request, completion, responseDeadline.Token);
+            var contentType = response.Content.Headers.ContentType?.MediaType;
+            if ((contentType != "application/json" && !(streaming && contentType == EventStream)) ||
                 response.StatusCode is >= HttpStatusCode.MultipleChoices and < HttpStatusCode.BadRequest)
             {
                 await Problem(context, 502, "Invalid gateway response");
                 return;
             }
             context.Response.StatusCode = (int)response.StatusCode;
-            context.Response.ContentType = "application/json";
+            context.Response.ContentType = contentType;
             context.Response.Headers.CacheControl = "no-store";
-            await response.Content.CopyToAsync(context.Response.Body, cancellation);
+            await response.Content.CopyToAsync(context.Response.Body, responseDeadline.Token);
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            await Problem(context, 504, "MCP gateway timed out");
+            if (!context.Response.HasStarted)
+                await Problem(context, 504, "MCP gateway timed out");
+            else
+                context.Abort();
         }
         catch (HttpRequestException)
         {
-            await Problem(context, 502, "MCP gateway unavailable");
+            if (!context.Response.HasStarted)
+                await Problem(context, 502, "MCP gateway unavailable");
+            else
+                context.Abort();
         }
     }
 

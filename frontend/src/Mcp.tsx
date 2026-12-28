@@ -1,18 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { mcpApi } from './mcpApi'
-import type { ChatResult, Schema, Step, Tool, ToolRequest, Turn } from './mcpApi'
+import type { ChatProgress, ChatResult, Schema, Step, Tool, ToolRequest, Turn } from './mcpApi'
 import { Empty, Notice, Panel, names } from './ui'
+import { AgentMarkdown } from './AgentMarkdown'
 import './mcp.css'
 
 const demos = [
-  ['Прогноз цены', 'Оцени стоимость Toyota Camry 2018 года с пробегом 75 000 миль.'],
-  ['Сравнение моделей', 'Сравни доступные модели по MAE на тестовой выборке.'],
-  ['Метрики', 'Покажи метрики моделей на тестовой выборке.'],
-  ['Датасет', 'Сколько строк в датасете и как он разделён?'],
-  ['Поиск в базе знаний', 'Найди в базе знаний, как измеряется качество прогнозов. Укажи источники.'],
-  ['Два инструмента', 'Сначала сравни модели по test MAE, затем отдельным вызовом узнай объём датасета.'],
+  ['Простой вопрос', 'Какого цвета апельсин?', 'Модель отвечает без обращения к MCP.'],
+  ['Один инструмент', 'Узнай точное число строк в датасете через инструмент статистики. Ответь коротко.', 'Модель запрашивает статистику датасета одним вызовом.'],
+  ['Два инструмента', 'Сначала сравни обученные модели по test MAE. Только после результата узнай число строк в датасете. Вызови эти два инструмента раздельно, затем коротко сообщи лидера и точное число строк.', 'Модель сравнивает модели, затем отдельным вызовом получает размер датасета.'],
+  ['Прогноз цены', 'Оцени стоимость Toyota Camry 2018 года с пробегом 75 000 миль.', 'Модель передаёт параметры автомобиля инструменту прогноза.'],
+  ['Не указан пробег', 'Оцени стоимость Toyota Camry 2018 года. Я не указал пробег. Не предполагай его.', 'Модель запрашивает обязательный пробег перед прогнозом.'],
+  ['Поиск в базе знаний', 'Найди в базе знаний, как измеряется качество прогнозов. Укажи источники.', 'Модель обращается к RagService через MCP и использует найденные материалы.'],
+  ['Сравнение моделей', 'Сравни доступные модели по MAE на тестовой выборке.', 'Модель получает опубликованное сравнение по test MAE.'],
+  ['Метрики', 'Покажи метрики моделей на тестовой выборке.', 'Модель запрашивает метрики обученных моделей.'],
+  ['Датасет', 'Сколько строк в датасете и как он разделён?', 'Модель запрашивает размер датасета и сведения о выборках.'],
 ] as const
+
+const toolDescriptions: Record<string, string> = {
+  predict_car_price: 'Оценивает стоимость автомобиля в USD по марке, модели, году выпуска и пробегу.',
+  get_model_metrics: 'Возвращает опубликованные метрики моделей и размеры обучающей, валидационной и тестовой выборок.',
+  compare_models: 'Сравнивает обученные модели по test MAE и возвращает опубликованную информацию о выборе основной модели.',
+  get_dataset_statistics: 'Возвращает размер датасета и агрегированные распределения по цене, пробегу, году и маркам.',
+  search_knowledge: 'Ищет сведения в базе знаний через RagService и возвращает найденные фрагменты и доступные источники.',
+}
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Не удалось обработать запрос.'
@@ -95,7 +107,7 @@ function ToolForm({ tool }: { tool: Tool }) {
   }
 
   return <>
-    {tool.description && <p>{tool.description}</p>}
+    <p>{toolDescriptions[tool.name] ?? tool.description}</p>
     <Json label="JSON Schema входных параметров" value={tool.inputSchema} />
     <form className="mcp-form" onSubmit={submit}>
       {properties.length ? <div className="mcp-fields">
@@ -170,10 +182,13 @@ export function McpExplorer() {
   const tool = catalog?.tools.find(item => item.name === selected)
   return <div className="mcp-page">
     <Panel title="Соединение MCP" action={<button onClick={refresh}>Обновить список</button>}>
+      <p>MCP (Model Context Protocol) позволяет клиенту находить и вызывать инструменты сервера.
+        Метод <code>tools/list</code> возвращает каталог. Для каждого инструмента JSON Schema описывает типы и обязательность параметров.
+        Метод <code>tools/call</code> отправляет имя инструмента и аргументы и возвращает фактический результат.</p>
       <div className="mcp-toolbar" role="status">
         <i aria-hidden className={catalog ? 'online' : error ? 'offline' : ''} />
         {catalog ? 'Сервер доступен' : error ? 'Список инструментов недоступен' : 'Проверяем соединение…'}
-        {catalog?.protocol_version && <code>{catalog.protocol_version}</code>}
+        {catalog?.protocol_version && <span>Версия протокола MCP <code>{catalog.protocol_version}</code></span>}
       </div>
       <p className="mcp-note">Streamable HTTP · initialize → tools/list → tools/call</p>
       {error && <Notice error={error} />}
@@ -216,8 +231,16 @@ export function McpAgent() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState('')
+  const [elapsed, setElapsed] = useState(0)
+  const [events, setEvents] = useState<ChatProgress[]>([])
 
   useEffect(() => () => request.current?.abort(), [])
+  useEffect(() => {
+    if (!pending) return
+    const started = performance.now()
+    const timer = window.setInterval(() => setElapsed(performance.now() - started), 250)
+    return () => window.clearInterval(timer)
+  }, [pending])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -227,9 +250,14 @@ export function McpAgent() {
     const controller = new AbortController()
     request.current = controller
     setError('')
+    setElapsed(0)
+    setEvents([])
     setPending(question)
     try {
-      const result = await mcpApi.chat(question, history, controller.signal)
+      const result = await mcpApi.chat(question, history, controller.signal, event => {
+        if (!controller.signal.aborted) setEvents(previous => [...previous, event])
+      })
+      if (controller.signal.aborted) return
       exchangesInTab = [...exchanges, { question, result }].slice(-20)
       setExchanges(exchangesInTab)
       setMessage('')
@@ -248,20 +276,33 @@ export function McpAgent() {
   }
 
   return <div className="mcp-page">
+    <Panel title="Об агенте">
+      <p>AI Agent отвечает на вопросы о проекте с помощью Qwen3 4B Instruct. Модель сама решает, нужен ли инструмент.
+        MCP Client передаёт выбранный вызов в MCP Server и возвращает модели результат.</p>
+      <p>На простые вопросы модель может ответить без MCP. Для прогноза, метрик, статистики датасета и поиска
+        в базе знаний агент обращается к соответствующим инструментам.</p>
+      <p className="mcp-runtime"><strong>Локальный запуск на CPU.</strong> Ollama запускает модель без облачных LLM API.
+        Из-за ограниченных вычислительных ресурсов сложные многошаговые запросы могут занимать около 6 минут или дольше.</p>
+    </Panel>
     <Panel title="Диалог" action={<button disabled={!exchanges.length || Boolean(pending)} onClick={clear}>Очистить историю</button>}>
-      <p className="mcp-note">Агент использует инструменты через MCP. Здесь видны их параметры и фактические ответы.</p>
-      <div className="mcp-demo-wrap" role="group" aria-label="Примеры запросов">
-        {demos.map(([label, prompt]) => <button key={label} type="button" disabled={Boolean(pending)}
-          onClick={() => { setMessage(prompt); input.current?.focus() }}>{label}</button>)}
-      </div>
+      <details className="mcp-examples" open>
+        <summary>Примеры запросов</summary>
+        <div className="mcp-demo-wrap" role="group" aria-label="Примеры запросов">
+          {demos.map(([label, prompt, expectation], index) => <div key={label} className="mcp-demo">
+            <button type="button" disabled={Boolean(pending)} aria-describedby={`mcp-demo-${index}`}
+              onClick={() => { setMessage(prompt); input.current?.focus() }}>{label}</button>
+            <small id={`mcp-demo-${index}`} className="mcp-note">{expectation}</small>
+          </div>)}
+        </div>
+      </details>
       {!!exchanges.length && <ol className="mcp-thread" aria-label="История диалога">
         {exchanges.map(({ question, result }, index) => <li key={index}>
           <div className="mcp-message" data-role="user"><strong>Вы</strong><p>{question}</p></div>
           <div className="mcp-message" data-role="assistant">
             <strong>Агент</strong>
-            <p>{result.answer}</p>
+            {result.answer && <AgentMarkdown text={result.answer} />}
             {result.error && <Notice error={result.error} />}
-            <p className="mcp-note">{result.mode === 'native' ? 'Нативный Tool Calling' :
+            <p className="mcp-note">Режим агента · {result.mode === 'native' ? 'Нативный Tool Calling' :
               result.mode === 'json' || result.mode === 'fallback' || result.mode === 'json_fallback'
                 ? 'Резервный режим JSON' : result.mode} · {displayDuration(result.duration_ms)}</p>
             {result.steps.length ? <ol aria-label="Вызовы MCP" className="mcp-steps">{result.steps.map((step, stepIndex) =>
@@ -269,11 +310,22 @@ export function McpAgent() {
                 <code>{step.name}</code> · {step.is_error ? 'Ошибка' : 'Ответ получен'} · {displayDuration(step.duration_ms)}
                 <StepResult step={step} />
               </li>,
-            )}</ol> : <p className="mcp-note">Инструменты не вызывались.</p>}
+            )}</ol> : <p className="mcp-note">{result.answer ? 'Ответ без вызова MCP-инструментов' : 'Вызовов MCP-инструментов не было.'}</p>}
           </div>
         </li>)}
       </ol>}
-      {pending && <div role="status" className="mcp-message">Выполняется запрос: {pending}</div>}
+      {pending && <div className="mcp-message">
+        <p>Выполняется запрос: {pending} · {displayDuration(elapsed)}</p>
+        <div role="status">
+          {!events.length && <span>Подключение к агенту</span>}
+          {events.map((event, index) => <div key={index}>
+            {event.phase === 'model' && `Ожидание модели · раунд ${event.model_turn}`}
+            {event.phase === 'tool' && `Выполняется MCP-инструмент ${event.name}`}
+            {event.phase === 'tool_result' && (event.is_error ? `Ошибка инструмента ${event.name}` : `Получен результат ${event.name}`)}
+            {event.phase === 'answer' && 'Подготавливается итоговый ответ'}
+          </div>)}
+        </div>
+      </div>}
       {error && <Notice error={error} />}
       <form className="mcp-form" onSubmit={submit}>
         <label htmlFor="mcp-agent-message">Сообщение агенту</label>

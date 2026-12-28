@@ -81,9 +81,10 @@ describe('Профилирование и оптимизация',()=>{
 describe('Руководство',()=>{
  it('открывает главы из меню и ведёт к существующим файлам проекта',async()=>{
   visit('/architecture')
+  expect(screen.getByText('MCP Client', {exact:true})).toBeVisible()
   await userEvent.click(screen.getByRole('link',{name:'Как это работает'}))
   const links=document.querySelectorAll<HTMLAnchorElement>('.chapters a')
-  expect(links).toHaveLength(9)
+  expect(links).toHaveLength(10)
   for(const link of links){
    await userEvent.click(link)
    expect(link).toHaveAttribute('aria-current','page')
@@ -92,6 +93,9 @@ describe('Руководство',()=>{
     expect(existsSync('../'+a.href.split('/blob/main/')[1])).toBe(true)
    }
   }
+  expect(screen.getByRole('link',{name:/Открыть MCP Explorer/})).toHaveAttribute('href','/mcp')
+  expect(screen.getByRole('link',{name:/Открыть AI Agent/})).toHaveAttribute('href','/agent')
+  await userEvent.click(screen.getByRole('link',{name:/Технологический стек/}))
   expect(screen.getAllByText('· '+facts.versions.python)).toHaveLength(2)
  })
  it('сверяет баланс строк, пересечения и сводки моделей',()=>{
