@@ -56,6 +56,13 @@ jobs:
           python -m pip check
       - name: Автономные тесты MCP
         run: python -m unittest discover -s tests -p 'test_mcp_*.py' -v
+      - name: Проверка MCP-сеанса через loopback без ML и Ollama
+        run: |
+          python -m uvicorn mcp_demo.server:app --host 127.0.0.1 --port 8010 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --max-time 2 http://127.0.0.1:8010/health
+          MCP_TEST_LIVE=1 PYTHONPATH=tests python -m unittest -v test_mcp_protocol.RealProtocolTests.test_initialize_list_validation_and_close
 
   backend:
     runs-on: ubuntu-24.04

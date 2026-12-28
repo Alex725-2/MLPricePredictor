@@ -19,7 +19,7 @@
 | Задание | Лимит | Содержание |
 |---|---:|---|
 | python | 20 мин | Python 3.12, установка колёс из requirements-lock.txt, pip check, проверка JSON, ML-тесты и тесты инфраструктуры |
-| python-mcp | 10 мин | Python 3.12.10, колёса из mcp_demo/requirements.txt, pip check и автономные MCP-тесты |
+| python-mcp | 10 мин | Python 3.12.10, колёса из mcp_demo/requirements.txt, pip check, автономные MCP-тесты и проверка Streamable HTTP на loopback |
 | backend | 15 мин | SDK .NET 8.0.x, выбор SDK через существующий global.json, restore, Release build, xUnit и TRX |
 | frontend | 15 мин | Node.js 24, npm ci, строгая типизация, Vitest, сборка Vite и проверка текста руководства в готовом JavaScript |
 | images | 40 мин на образ | После тестовых jobs параллельно выполняются ml, backend, frontend и mcp. В каждом проверяются Compose, сборка Buildx, содержимое и уязвимости |

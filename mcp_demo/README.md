@@ -138,7 +138,7 @@ dotnet run --project backend/MLPricePredictor.Api --no-launch-profile -- --urls 
 
 ## Внешний MCP-клиент
 
-Создайте подключение с транспортом **Streamable HTTP**, URL `http://127.0.0.1:8010/mcp`. Ниже пример для клиента на официальном SDK v1.26.0. Контекстные менеджеры закрывают сессию при выходе. Подключаться к ML API и RagService клиенту не требуется.
+Создайте подключение с транспортом **Streamable HTTP**, URL `http://127.0.0.1:8010/mcp`. Ниже пример для клиента на официальном SDK v1.30.0. Контекстные менеджеры закрывают сессию при выходе. Подключаться к ML API и RagService клиенту не требуется.
 
 ```python
 import asyncio
@@ -164,7 +164,7 @@ async def main():
 asyncio.run(main())
 ```
 
-[Руководство SDK v1.26.0](https://github.com/modelcontextprotocol/python-sdk/tree/v1.26.0)
+[Руководство SDK v1.30.0](https://github.com/modelcontextprotocol/python-sdk/tree/v1.30.0)
 
 ## Демонстрация и проверки
 
