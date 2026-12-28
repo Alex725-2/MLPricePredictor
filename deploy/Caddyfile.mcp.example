@@ -1,37 +1,40 @@
-# Шаблон для хостового Caddy. Интегрировать в действующий блок сайта после проверки
-# порядка обработчиков, аутентификации и сохранения действующих ограничений.
-# Значения токена и хеша загружаются из защищённого окружения службы.
-{$ML_SITE} {
-    route {
+# Шаблон закрытого пилота на хостовом Caddy. Определить snippet отдельно,
+# затем импортировать в существующий route сайта перед общими обработчиками.
+# Существующие маршруты и статика остаются в действующем блоке сайта.
+# Токен и хеш берутся из защищённого окружения службы.
+(mcp_pilot) {
+    @mcp_pilot_api path /api/v1/mcp/tools /api/v1/mcp/call /api/v1/mcp/chat
+    @mcp_pilot_pages path /mcp /agent
+    @mcp_pilot_other path /api/v1/mcp /api/v1/mcp/*
+
+    handle @mcp_pilot_api {
         basic_auth {
             demo {$ML_DEMO_PASSWORD_HASH}
         }
-
-        @mcp path /api/v1/mcp/tools /api/v1/mcp/call /api/v1/mcp/chat
-        handle @mcp {
-            reverse_proxy 127.0.0.1:{$MCP_INGRESS_PORT:18082} {
-                header_up -Authorization
-                header_up -Cookie
-                header_up X-Mcp-Ingress-Token {$MCP_INGRESS_TOKEN}
-                flush_interval 100ms
-                transport http {
-                    dial_timeout 3s
-                    response_header_timeout 680s
-                    compression off
-                }
+        reverse_proxy 127.0.0.1:{$MCP_INGRESS_PORT:18083} {
+            header_up -Authorization
+            header_up -Cookie
+            header_up X-Mcp-Ingress-Token {$MCP_INGRESS_TOKEN}
+            flush_interval 100ms
+            transport http {
+                dial_timeout 3s
+                response_header_timeout 680s
+                compression off
             }
         }
+    }
 
-        @other_mcp path /api/v1/mcp /api/v1/mcp/*
-        handle @other_mcp {
-            respond 404
+    handle @mcp_pilot_pages {
+        basic_auth {
+            demo {$ML_DEMO_PASSWORD_HASH}
         }
+        reverse_proxy 127.0.0.1:18082 {
+            header_up -Authorization
+            header_up -X-Mcp-Ingress-Token
+        }
+    }
 
-        handle {
-            reverse_proxy 127.0.0.1:{$FRONTEND_PORT:18081} {
-                header_up -Authorization
-                header_up -X-Mcp-Ingress-Token
-            }
-        }
+    handle @mcp_pilot_other {
+        respond 404
     }
 }

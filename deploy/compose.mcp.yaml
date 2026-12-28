@@ -29,6 +29,12 @@ services:
       MCP_URL: "http://127.0.0.1:8010/mcp"
       OLLAMA_URL: "${MCP_OLLAMA_URL:-http://ollama:11434}"
       OLLAMA_MODEL: "${MCP_OLLAMA_MODEL:-qwen3:4b-instruct}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/api/v1/mcp/tools', timeout=4).close()"]
+      interval: 30s
+      timeout: 6s
+      start_period: 15s
+      retries: 3
     restart: "no"
     read_only: true
     cap_drop: [ALL]

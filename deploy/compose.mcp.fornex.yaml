@@ -26,7 +26,7 @@ services:
     environment:
       MCP_SITE_ORIGIN: "${MCP_SITE_ORIGIN:?Укажите канонический HTTPS origin}"
     ports:
-      - "127.0.0.1:${MCP_INGRESS_PORT:-18082}:8080"
+      - "127.0.0.1:${MCP_INGRESS_PORT:-18083}:8080"
     networks: [ingress, ml, dependencies]
     read_only: true
     tmpfs:
