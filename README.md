@@ -1,6 +1,6 @@
 # MLPricePredictor
 
-[MCP Explorer и AI Agent](mcp_demo/README.md) — локальная демонстрация протокола MCP, инструментов ML/RAG и агента на Ollama.
+[MCP Explorer и AI Agent](mcp_demo/README.md) — протокол MCP, инструменты ML/RAG и агент на Ollama. Публичные страницы: [MCP Explorer](https://ml.investment-tracker.ru/mcp) и [AI Agent](https://ml.investment-tracker.ru/agent). [Итоги выпуска и ограничения](docs/mcp-fornex-release.md#итог-публичного-выпуска).
 
 [Профилирование и оптимизация развёртывания](docs/deploy-profiling.md) — инженерный кейс с измерениями на Windows и Linux VPS. Интерактивная версия находится в разделе «Проект» по маршруту `/profiling`.
 
