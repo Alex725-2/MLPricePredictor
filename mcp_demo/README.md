@@ -62,53 +62,32 @@ Explorer получает список через `tools/list` и выполня
 Поднимите ML API из каталога, где находятся существующие модели и отчёты.
 
 ```powershell
-Set-Location E:\Pets\MLPricePredictor
+Set-Location C:\Pets\MLPricePredictor
 .\.venv\Scripts\python.exe -B -m uvicorn app.main:app --app-dir ml-api --host 127.0.0.1 --port 8000
 ```
 
-Для данной контрольной точки тестовые копии Qdrant и SQLite подготовлены на `E:\Pets\.mlprice-mcp-runtime`. Если этого каталога нет, используйте локальный комплект Qdrant с конфигурацией для существующей коллекции и копию данных RagService. Qdrant должен прослушивать `127.0.0.1:6333`. Настройки исходного приложения описаны в `C:\RagService\README.md`. Загрузка документов и переиндексация для готовой копии не требуются.
+Для поиска знаний используйте существующие RagService и Qdrant с согласованным набором данных и подготовленным индексом. Ожидаемые локальные адреса — `127.0.0.1:8001` и `127.0.0.1:6333`. Ollama слушает `127.0.0.1:11434`.
+
+Из корня проекта восстановите окружения на Python 3.12.10 при первом запуске.
 
 ```powershell
-Set-Location E:\Pets\.mlprice-mcp-runtime\qdrant
-& C:\Qdrant\qdrant.exe --config-path .\config.yaml
+py -3.12 -m venv .venv
+py -3.12 -m venv .venv/mcp
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\mcp\Scripts\python.exe -m pip install -r mcp_demo/requirements.txt
+```
+
+Запустите MCP Server и шлюз в отдельных терминалах из корня проекта.
+
+```powershell
+.\.venv\mcp\Scripts\python.exe -B -m uvicorn mcp_demo.server:app --host 127.0.0.1 --port 8010 --limit-concurrency 24
 ```
 
 ```powershell
-Set-Location C:\RagService
-$env:RAG_DATA_DIR = 'E:\Pets\.mlprice-mcp-runtime\rag'
-$env:RAG_QDRANT_URL = 'http://127.0.0.1:6333'
-$env:RAG_OLLAMA_URL = 'http://127.0.0.1:11434'
-$env:RAG_INTERNAL_TOKEN = ''
-.\.venv\Scripts\python.exe -B -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+.\.venv\mcp\Scripts\python.exe -B -m uvicorn mcp_demo.gateway:app --host 127.0.0.1 --port 8765 --limit-concurrency 16
 ```
 
-Проверьте `/health` ML API, `/readyz` Qdrant и `/ready` RagService. Пустой служебный токен оставляет административные операции закрытыми.
-
-Из корня feature-клона создайте отдельное окружение Python 3.12.10, если его ещё нет. Команда использует интерпретатор существующего проекта как основу.
-
-```powershell
-Set-Location C:\AI-agents\MLPricePredictor-MCP
-& E:\Pets\MLPricePredictor\.venv\Scripts\python.exe -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-cache-dir --index-url https://pypi.org/simple -r mcp_demo/requirements.txt
-```
-
-В отдельных терминалах из корня feature-клона запустите следующие команды.
-
-```powershell
-.\.venv\Scripts\python.exe -B -m uvicorn mcp_demo.server:app --host 127.0.0.1 --port 8010 --limit-concurrency 24
-```
-
-```powershell
-.\.venv\Scripts\python.exe -B -m uvicorn mcp_demo.gateway:app --host 127.0.0.1 --port 8765 --limit-concurrency 16
-```
-
-На машине команды MCP SDK уже установлен через `pip --target` в `C:\AI-agents\.mcp-deps`. Для этого способа запуска используйте исходный Python 3.12 и подключайте каталог через `site.addsitedir`, чтобы на Windows обработался файл `pywin32.pth`. Пример для MCP Server. Для шлюза замените модуль и порт на `mcp_demo.gateway:app` и `8765`, а лимит на 16.
-
-```powershell
-& E:\Pets\MLPricePredictor\.venv\Scripts\python.exe -B -c "import site; site.addsitedir(r'C:\AI-agents\.mcp-deps'); import uvicorn; uvicorn.run('mcp_demo.server:app', host='127.0.0.1', port=8010, limit_concurrency=24)"
-```
-
-Запустите ASP.NET Core из корня feature-клона.
+Запустите ASP.NET Core из корня проекта.
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
@@ -173,16 +152,16 @@ asyncio.run(main())
 - Попросите оценить Toyota Camry 2018 года без пробега. Ожидается уточнение. Для простого приветствия вызовы инструментов не требуются.
 - Вызовите `search_knowledge` с русскоязычным вопросом о CatBoost и проверьте метаданные возвращённых фрагментов. Для поиска важны содержимое индекса и скорость обоих запросов Ollama.
 
-Автоматизированные проверки из корня feature-клона.
+Автоматизированные проверки из корня проекта.
 
 ```powershell
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -p 'test_mcp_*.py'
+.\.venv\mcp\Scripts\python.exe -B -m unittest discover -s tests -p 'test_mcp_*.py'
 $env:MCP_TEST_LIVE = '1'
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -p 'test_mcp_protocol.py'
+.\.venv\mcp\Scripts\python.exe -B -m unittest discover -s tests -p 'test_mcp_protocol.py'
 $env:MCP_TEST_RAG = '1'
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -p 'test_mcp_protocol.py'
-.\.venv\Scripts\python.exe -B tests/mcp_evals.py multi
-.\.venv\Scripts\python.exe -B tests/mcp_evals.py prediction missing no-tool
+.\.venv\mcp\Scripts\python.exe -B -m unittest discover -s tests -p 'test_mcp_protocol.py'
+.\.venv\mcp\Scripts\python.exe -B tests/mcp_evals.py multi
+.\.venv\mcp\Scripts\python.exe -B tests/mcp_evals.py prediction missing no-tool
 dotnet test MLPricePredictor.sln
 ```
 
@@ -194,12 +173,10 @@ dotnet test MLPricePredictor.sln
 
 Агент отводит до 240 секунд на отдельный запрос модели, ограничивает генерацию 96 токенами за запрос и просит Ollama держать модель загруженной 15 минут. Оборванная лимитом генерации реплика отмечается ошибкой. Нативный режим включён по умолчанию. Резервный режим задаётся явно при старте шлюза и возвращает `mode=json_fallback`. Оба режима вызывают инструменты через MCP. Для проверки чисел используйте структурированный результат в трассе. Результаты приведены в [контрольной точке](../CHECKPOINT.md) и [замерах Ollama](PERFORMANCE.md).
 
-## Будущее развёртывание и откат
+## Публичное развёртывание и откат
 
-Подготовленный профиль закрытого пилота Fornex, условия допуска, проверки и откат описаны в [инструкции выпуска MCP](../docs/mcp-fornex-release.md). Переход на единый локальный каталог описан в [плане консолидации](../docs/local-consolidation.md).
+Публичный профиль Fornex, итоги испытаний и откат описаны в [инструкции выпуска MCP](../docs/mcp-fornex-release.md). Переход на единый локальный каталог описан в [плане консолидации](../docs/local-consolidation.md).
 
-Текущая конфигурация предназначена для локальной демонстрации. До отдельного согласования публикации оставьте привязку MCP, Agent, Ollama и Qdrant к внутреннему контуру. Для первого прогона на VPS запланируйте закрытый стенд. Проверьте стоимость одновременного размещения Ollama, индекса Qdrant и четырёх ML-моделей по памяти и CPU. Начните с одного процесса агента и одного активного чата. Внешний MCP-клиент подключайте через доверенный туннель к loopback. Для публичного доступа потребуется отдельный шлюз с TLS, аутентификацией, авторизацией, ограничениями тела, частоты и числа сессий, квотами на генерацию и проверенным демонстрационным RAG-корпусом. Найденный текст может содержать инструкции, влияющие на ответ модели, а техническая трасса может включать введённые пользователем значения. Не включайте такой текст в журналы доступа.
-
-Перед пилотом сохраните версии работающих образов и конфигурацию маршрутов. При откате выключите маршруты MCP, верните предыдущие версии backend и frontend, остановите только новые сервисы и подтвердите здоровье существующего ML API и RagService. Данные и индекс не входят в миграцию локального MVP. Контейнерную сборку и развёртывание на VPS в этой сессии не проверяли.
+Для локальной демонстрации привязывайте MCP, Agent, Ollama и Qdrant к loopback. У публичного сайта браузер обращается к промежуточному шлюзу через HTTPS. Для корпуса используются публичные документы. Значения из пользовательских запросов и найденных фрагментов следует исключать из журналов доступа.
 
 Для будущей проверки контейнеров подготовлены [Dockerfile](../deploy/mcp.Dockerfile) и [дополнение Compose](../deploy/compose.mcp.yaml). Дополнение рассчитано на собственную сборку из `deploy/compose.yaml` и профиль `mcp-demo`. Сервисы `mcp` и `mcp-agent` работают на loopback общего сетевого пространства с `backend`. Адреса доступных из этого пространства RagService и Ollama задаются через `MCP_RAG_URL` и `MCP_OLLAMA_URL`, модель через `MCP_OLLAMA_MODEL`. Профиль предназначен для внутренней проверки протокола. Маршруты браузера в Production остаются выключенными.
