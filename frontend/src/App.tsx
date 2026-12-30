@@ -1,6 +1,6 @@
 import {lazy,Suspense,useEffect,useRef,useState} from 'react'
-import {NavLink,Route,Routes,useLocation,Link} from 'react-router-dom'
-import {LayoutDashboard,CarFront,Layers3,History,ChartNoAxesColumn,Database,SlidersHorizontal,ChartSpline,ChartScatter,Network,Menu,Sun,Moon,ArrowUpRight,PanelLeft,Code2,MessageCircle,Files,BookOpenCheck,Columns2,Search} from 'lucide-react'
+import {Route,Routes,useLocation,Link,matchPath} from 'react-router-dom'
+import {LayoutDashboard,CarFront,Layers3,History,ChartNoAxesColumn,Database,SlidersHorizontal,ChartSpline,ChartScatter,Network,Menu,Sun,Moon,ArrowUpRight,PanelLeft,Code2,MessageCircle,Files,BookOpenCheck,Columns2,Search,ChevronDown} from 'lucide-react'
 import {request,github} from './api'
 import {X,BookOpen,Activity} from 'lucide-react'
 import {Guide} from './Guide'
@@ -18,11 +18,11 @@ function Profiling(){
 }
 
 const groups=[
- {name:'Рабочая область',links:[['/','Обзор',LayoutDashboard,Overview],['/predict','Прогноз цены',CarFront,Predict],['/batch','Пакетный прогноз',Layers3,()=> <Predict batch/>],['/history','История прогнозов',History,HistoryPage]]},
- {name:'Аналитика',links:[['/models','Сравнение моделей',ChartNoAxesColumn,Compare],['/dataset','Данные',Database,Dataset],['/importance','Важность признаков',SlidersHorizontal,Importance],['/training','Обучение',ChartSpline,Training],['/errors','Анализ ошибок',ChartScatter,Errors]]},
- {name:'LLM и RAG',links:[['/rag','RAG Assistant',BookOpenCheck,RagAssistant],['/llm','LLM Playground',MessageCircle,Playground],['/knowledge','Knowledge Base',Files,KnowledgeBase],['/rag-compare','LLM vs RAG',Columns2,RagCompare],['/rag-diagnostics','RAG Diagnostics',Search,RagDiagnostics]]},
- {name:'MCP',links:[['/mcp','MCP Explorer',Code2,McpExplorer],['/agent','AI Agent',MessageCircle,McpAgent]]},
- {name:'Проект',links:[['/guide','Как это работает',BookOpen,Guide],['/architecture','Архитектура',Network,Architecture],['/profiling','Профилирование и оптимизация',Activity,Profiling]]}
+ {id:'ml',name:'ML (Machine Learning)',icon:LayoutDashboard,links:[['/','Обзор',LayoutDashboard,Overview],['/predict','Прогноз цены',CarFront,Predict],['/batch','Пакетный прогноз',Layers3,()=> <Predict batch/>],['/history','История прогнозов',History,HistoryPage]]},
+ {id:'analytics',name:'Аналитика',icon:ChartNoAxesColumn,links:[['/models','Сравнение моделей',ChartNoAxesColumn,Compare],['/dataset','Данные',Database,Dataset],['/importance','Важность признаков',SlidersHorizontal,Importance],['/training','Обучение',ChartSpline,Training],['/errors','Анализ ошибок',ChartScatter,Errors]]},
+ {id:'llm-rag',name:'LLM и RAG',icon:BookOpenCheck,links:[['/rag','RAG Assistant',BookOpenCheck,RagAssistant],['/llm','LLM Playground',MessageCircle,Playground],['/knowledge','Knowledge Base',Files,KnowledgeBase],['/rag-compare','LLM vs RAG',Columns2,RagCompare],['/rag-diagnostics','RAG Diagnostics',Search,RagDiagnostics]]},
+ {id:'mcp',name:'MCP',icon:Code2,links:[['/mcp','MCP Explorer',Code2,McpExplorer],['/agent','AI Agent',MessageCircle,McpAgent]]},
+ {id:'project',name:'Проект',icon:BookOpen,links:[['/guide','Как это работает',BookOpen,Guide],['/architecture','Архитектура',Network,Architecture],['/profiling','Профилирование и оптимизация',Activity,Profiling]]}
 ] as const
 const pages=groups.flatMap(g=>[...g.links])
 function Services(){
@@ -53,7 +53,12 @@ export default function App(){
  const menu=useRef<HTMLButtonElement>(null)
  const close=useRef<HTMLButtonElement>(null)
  const [compact,collapse]=useState(false)
- const page=pages.find(p=>p[0]===pathname)
+ const page=pages.find(([path])=>matchPath(path,pathname))
+ const currentGroup=groups.find(group=>group.links.some(([path])=>path===page?.[0]))?.id
+ const [expandedGroup,setExpandedGroup]=useState(currentGroup)
+ useEffect(()=>{
+  setExpandedGroup(currentGroup)
+ },[pathname,currentGroup])
  useEffect(()=>{
   if(!open)return
   close.current?.focus()
@@ -80,9 +85,23 @@ export default function App(){
  <aside id="navigation">
  {open&&<button ref={close} className="close icon" aria-label="Закрыть меню" onClick={()=>toggle(false)}><X/></button>}
   <Link to="/" className="brand" aria-label="MLPricePredictor"><img src="/mark.svg" alt=""/><span>ML<span>Price</span>Predictor</span></Link>
-  <nav>{groups.map(group=><div key={group.name}><small>{group.name}</small>{group.links.map(([path,label,Icon])=>
-   <NavLink key={path} to={path} title={label} onClick={()=>toggle(false)}><Icon/><span>{label}</span></NavLink>)}</div>)}</nav>
-  <a className="repo" href={github} target="_blank" rel="noreferrer"><Code2/><span>GitHub</span><ArrowUpRight/></a>
+  <nav aria-label="Основная навигация">{groups.map(({id,name,icon:GroupIcon,links})=>{
+   const expanded=expandedGroup===id
+   return <div key={id}>
+    <button type="button" className="nav-group-toggle" aria-label={name} title={name} aria-expanded={expanded} aria-controls={'nav-group-'+id}
+     onClick={()=>setExpandedGroup(group=>group===id?undefined:id)}>
+     <GroupIcon className="nav-group-icon" aria-hidden="true"/><span>{name}</span><ChevronDown className="nav-group-chevron" aria-hidden="true"/>
+    </button>
+    <div id={'nav-group-'+id} hidden={!expanded}>
+     {links.map(([path,label,Icon])=>{
+      const active=page?.[0]===path
+      return <Link key={path} to={path} title={label} className={active?'active':undefined} aria-current={active?'page':undefined}
+       onClick={()=>toggle(false)}><Icon/><span>{label}</span></Link>
+     })}
+    </div>
+   </div>
+  })}</nav>
+  <a className="repo" href={github} target="_blank" rel="noreferrer" aria-label="GitHub"><Code2/><span>GitHub</span><ArrowUpRight/></a>
  </aside>
  <div className="workspace" inert={open}><header>
   <button ref={menu} className="icon mobile" aria-controls="navigation" aria-expanded={open} aria-label="Открыть меню" onClick={()=>toggle(true)}><Menu/></button>

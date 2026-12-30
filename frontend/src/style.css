@@ -17,10 +17,15 @@ aside{background:var(--nav);width:var(--width);position:fixed;inset:0 auto 0 0;b
 .brand{height:74px;padding:0 20px;flex:none;font-weight:700;letter-spacing:-.7px;font-size:19px}
 .brand img{width:34px}
 .brand span span{color:var(--accent)}
-nav{padding:0 14px 28px}
-nav small,.eyebrow{text-transform:uppercase;font-size:10.5px;font-weight:700;letter-spacing:1.6px}
-nav small{display:block;color:var(--muted);margin:26px 13px 10px}
+aside nav{padding:0 14px 18px;display:grid;gap:4px}
+.eyebrow{text-transform:uppercase;font-size:10.5px;font-weight:700;letter-spacing:1.6px}
+.nav-group-toggle{width:100%;min-height:36px;justify-content:space-between;padding:6px 12px;border-color:transparent;background:none;color:var(--muted);text-align:left;font-size:13px;font-weight:700}
+.nav-group-toggle[aria-expanded=true]{background:var(--hover);color:var(--text)}
+.nav-group-toggle .nav-group-icon{display:none}
+.nav-group-toggle .nav-group-chevron{width:15px;height:15px;transform:rotate(-90deg)}
+.nav-group-toggle[aria-expanded=true] .nav-group-chevron{transform:none}
 nav a,.repo{color:var(--muted);padding:11px 13px;gap:13px;border-radius:9px;font-weight:500;line-height:1.55;font-size:14px;margin-top:3px}
+aside nav a{padding:7px 13px}
 nav a.active{background:var(--active);color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
 .repo{margin:auto 14px 18px;border:1px solid var(--border)}
 .repo svg:last-child{margin-left:auto;width:16px}
@@ -138,8 +143,10 @@ fieldset .actions{justify-content:flex-end}
 @keyframes rotate{to{transform:rotate(360deg)}}
 @media(min-width:1001px){
  .compact{--width:76px}
- .compact aside span,.compact aside small,.compact .repo svg:last-child{display:none}
- .compact nav>div{margin-top:24px}
+ .compact aside span,.compact .repo svg:last-child{display:none}
+ .compact aside nav{padding-inline:10px}
+ .compact .nav-group-toggle{padding-inline:7px;gap:3px}
+ .compact .nav-group-toggle .nav-group-icon{display:block}
  .compact nav a,.compact .repo{justify-content:center}
 }
 @media(max-width:1250px){
