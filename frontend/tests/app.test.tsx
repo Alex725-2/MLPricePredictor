@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import {facts} from '../src/Lessons'
 import {existsSync} from 'node:fs'
 import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest'
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react'
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {MemoryRouter} from 'react-router-dom'
 import App from '../src/App'
@@ -23,7 +23,8 @@ const score={mae_usd:700,rmse_usd:1000,r2:.7,mape_percent:12}
 const responses:Record<string,unknown>={
  features,examples:{rows:[{features:car},{features:{...car,model:'other'}}]},models,
  predict:single,'predict/batch':{...single,results:[single,single]},
- metrics:{rows:{train:100,validation:40,test:50},metrics:Object.fromEntries(models.map((m,i)=>[m.model_id,{train:i?score:null,validation:{...score,mae_usd:777},test:score}]))},
+ metrics:{primary_model:'catboost',rows:{train:100,validation:40,test:50},metrics:Object.fromEntries(models.map((m,i)=>[m.model_id,{train:i?score:null,validation:{...score,mae_usd:777},test:score}]))},
+ 'training-history':{tree_count:1},
  'feature-importance':{catboost:{method:'PredictionValuesChange',ranking:[{feature:'model',percent:50}]},random_forest:{method:'MeanDecreaseImpurity',original:{model:.3}}},
  'history?page=1&page_size=10':{page:1,page_size:10,total:12,items:[{...single,id:'first',created_utc:'2026-01-01'}]},
  'history?page=2&page_size=10':{page:2,page_size:10,total:12,items:[{...single,id:'last',created_utc:'2026-02-01',features:{...car,model:'second'}}]},
@@ -42,6 +43,56 @@ beforeEach(()=>{
 })
 afterEach(()=>{cleanup();vi.unstubAllGlobals();fetchMock.mockReset()})
 const posts=()=>fetchMock.mock.calls.filter(([,opt])=>opt?.method==='POST')
+const sidebar=()=>within(screen.getByRole('complementary'))
+const navGroup=(name:string)=>sidebar().getByRole('button',{name})
+const groupNames=['ML (Machine Learning)','Аналитика','LLM и RAG','MCP','Проект']
+
+describe('Группы бокового меню',()=>{
+ it.each([
+  ['/predict','ML (Machine Learning)','Прогноз цены'],
+  ['/models','Аналитика','Сравнение моделей'],
+  ['/rag','LLM и RAG','RAG Assistant'],
+  ['/mcp','MCP','MCP Explorer'],
+  ['/guide?topic=features','Проект','Как это работает'],
+ ])('раскрывает группу и выделяет страницу по прямому адресу %s',async(path,group,label)=>{
+  visit(path)
+  expect(await screen.findByRole('heading',{name:label,level:1})).toBeInTheDocument()
+  for(const name of groupNames){
+   expect(navGroup(name)).toHaveAttribute('aria-expanded',String(name===group))
+  }
+  const active=sidebar().getByRole('link',{name:label})
+  expect(active).toHaveAttribute('href',path.split('?')[0])
+  expect(active).toHaveAttribute('aria-current','page')
+ })
+ it('переключает группы с клавиатуры и позволяет закрыть все группы',async()=>{
+  visit('/architecture')
+  const user=userEvent.setup()
+  const mcp=navGroup('MCP')
+  mcp.focus()
+  await user.keyboard('{Enter}')
+  expect(mcp).toHaveFocus()
+  expect(mcp).toHaveAttribute('aria-expanded','true')
+  expect(navGroup('Проект')).toHaveAttribute('aria-expanded','false')
+  expect(sidebar().queryByRole('link',{name:'Архитектура'})).not.toBeInTheDocument()
+  expect(sidebar().getByRole('link',{name:'MCP Explorer'})).toBeVisible()
+  await user.keyboard(' ')
+  for(const name of groupNames){
+   expect(navGroup(name)).toHaveAttribute('aria-expanded','false')
+  }
+  expect(sidebar().queryByRole('link',{name:'MCP Explorer'})).not.toBeInTheDocument()
+  await user.click(navGroup('Проект'))
+  expect(sidebar().getByRole('link',{name:'Архитектура'})).toHaveAttribute('aria-current','page')
+ })
+ it('раскрывает группу при переходе через ссылку вне списка групп',async()=>{
+  visit('/architecture')
+  await userEvent.click(navGroup('MCP'))
+  await userEvent.click(sidebar().getByRole('link',{name:'MLPricePredictor'}))
+  expect(navGroup('MCP')).toHaveAttribute('aria-expanded','false')
+  expect(navGroup('ML (Machine Learning)')).toHaveAttribute('aria-expanded','true')
+  expect(sidebar().getByRole('link',{name:'Обзор'})).toHaveAttribute('aria-current','page')
+ })
+})
+
 describe('Профилирование и оптимизация',()=>{
  it('открывается из меню и показывает результаты двух разных экспериментов',async()=>{
   visit('/architecture')
@@ -112,7 +163,7 @@ describe('Руководство',()=>{
  })
 })
 const selectExample=async()=>userEvent.selectOptions(await screen.findByLabelText('Пример 1'),'0')
-describe('Рабочая область',()=>{
+describe('ML (Machine Learning)',()=>{
  it('возвращает фокус после закрытия меню клавишей Escape',async()=>{
   vi.stubGlobal('matchMedia',()=>({addEventListener:vi.fn(),removeEventListener:vi.fn()}))
   visit('/architecture')
@@ -124,6 +175,7 @@ describe('Рабочая область',()=>{
  })
  it('навигация и тема',async()=>{
   visit('/architecture')
+  await userEvent.click(navGroup('ML (Machine Learning)'))
   await userEvent.click(screen.getByRole('link',{name:'Прогноз цены'}))
   expect(await screen.findByLabelText('Пример 1')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button',{name:'Светлая тема'}))
